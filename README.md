@@ -12,6 +12,7 @@
 </p>
 
 <p align="center">
+  <a href="https://flick.hzi.io.vn"><img src="https://img.shields.io/badge/website-flick.hzi.io.vn-C7EF99?style=flat-square&labelColor=0B0D10" alt="Website"></a>
   <a href="https://github.com/KanzuXHorizon/flick/releases/latest"><img src="https://img.shields.io/github/v/release/KanzuXHorizon/flick?include_prereleases&style=flat-square&color=C7EF99&labelColor=0B0D10&label=release" alt="Release"></a>
   <a href="https://github.com/KanzuXHorizon/flick/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/KanzuXHorizon/flick/ci.yml?branch=main&style=flat-square&color=C7EF99&labelColor=0B0D10&label=CI" alt="CI"></a>
   <img src="https://img.shields.io/badge/platform-Windows%2010%2F11%20x64-EDF1F5?style=flat-square&labelColor=0B0D10" alt="Platform">

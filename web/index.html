@@ -1,0 +1,408 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FLICK — Performance, without the overhead.</title>
+  <meta name="description" content="Ultra-lightweight native Windows performance overlay written in Rust. 29.09 MiB RAM vs 520.4 MiB NVIDIA Overlay + FrameView. Zero Chromium, zero DLL injection, zero kernel drivers." />
+  <meta name="theme-color" content="#0B0D10" />
+  <link rel="canonical" href="https://flick.hzi.io.vn/" />
+  <link rel="icon" href="assets/flick.ico" sizes="any" />
+  <link rel="icon" href="assets/flick-symbol.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="assets/flick-256.png" />
+
+  <!-- Open Graph / Twitter -->
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://flick.hzi.io.vn/" />
+  <meta property="og:title" content="FLICK — Performance, without the overhead." />
+  <meta property="og:description" content="Native Rust + Win32 + GDI/DIB gaming overlay. 29.09 MiB RAM, SHA-256 verified PresentMon v2.6.1, zero Chromium, zero injection." />
+  <meta property="og:image" content="https://flick.hzi.io.vn/assets/control-center.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="FLICK — Performance, without the overhead." />
+  <meta name="twitter:description" content="Ultra-lightweight native Windows performance overlay written in Rust. 17.9× lower Working Set than NVIDIA Overlay." />
+  <meta name="twitter:image" content="https://flick.hzi.io.vn/assets/control-center.png" />
+
+  <!-- Typography -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="noise-layer" aria-hidden="true"></div>
+
+  <!-- Navigation -->
+  <header class="site-header" id="top">
+    <div class="container nav-inner">
+      <a class="brand" href="#top" aria-label="FLICK Home">
+        <img src="assets/flick-app-icon.svg" alt="" width="28" height="28" />
+        <span class="brand-name">FLICK</span>
+      </a>
+      <nav class="nav-links" aria-label="Primary">
+        <a href="#studio">Preview</a>
+        <a href="#benchmarks">Benchmarks</a>
+        <a href="#screenshots">Screenshots</a>
+        <a href="#architecture">Architecture</a>
+        <a href="#download">Download</a>
+      </nav>
+      <div class="nav-actions">
+        <a class="btn btn-ghost btn-sm" href="https://github.com/KanzuXHorizon/flick" target="_blank" rel="noopener">
+          <svg viewBox="0 0 16 16" width="15" height="15" fill="currentColor" aria-hidden="true">
+            <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8z"/>
+          </svg>
+          GitHub
+        </a>
+        <a class="btn btn-primary btn-sm" href="#download">Get v1.0.0-rc.1</a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- Hero -->
+    <section class="hero">
+      <canvas id="hero-canvas" class="hero-canvas" aria-hidden="true"></canvas>
+      <div class="hero-glow" aria-hidden="true"></div>
+      <div class="container hero-content">
+        <a class="release-pill reveal" href="https://github.com/KanzuXHorizon/flick/releases/tag/v1.0.0-rc.1" target="_blank" rel="noopener">
+          <span class="dot"></span>
+          <span>v1.0.0-rc.1 · Windows 10/11 x64 · Open Source MIT</span>
+        </a>
+
+        <h1 class="hero-title reveal">
+          Performance,<br />
+          <span class="accent-text">without the overhead.</span>
+        </h1>
+
+        <p class="hero-subtitle reveal">
+          An ultra-lightweight native Windows performance overlay written in <strong>Rust + Win32 + GDI/DIB</strong>.
+          <strong>29.09 MiB RAM</strong> vs 520.4 MiB NVIDIA Overlay + FrameView — zero Chromium, zero DLL injection, zero kernel drivers.
+        </p>
+
+        <div class="hero-ctas reveal">
+          <a class="btn btn-primary btn-lg" href="https://github.com/KanzuXHorizon/flick/releases/download/v1.0.0-rc.1/FLICK-1.0.0-rc.1-win-x64-setup.exe">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 3v12m0 0-4-4m4 4 4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/>
+            </svg>
+            Download Installer (1.88 MiB)
+          </a>
+          <a class="btn btn-secondary btn-lg" href="https://github.com/KanzuXHorizon/flick/releases/download/v1.0.0-rc.1/FLICK-1.0.0-rc.1-win-x64-portable.zip">
+            Portable ZIP (0.75 MiB)
+          </a>
+        </div>
+
+        <div class="hero-meta reveal">
+          <span><strong>0.69 MiB</strong> core binary</span>
+          <span class="sep">·</span>
+          <span><strong>17.9×</strong> lower Working Set</span>
+          <span class="sep">·</span>
+          <span><strong>SHA-256</strong> verified PresentMon</span>
+          <span class="sep">·</span>
+          <span>No account required</span>
+        </div>
+
+        <!-- Interactive Live HUD Studio -->
+        <div class="studio-shell reveal" id="studio">
+          <div class="studio-topbar">
+            <div class="studio-title">
+              <img src="assets/flick-symbol.svg" alt="" width="16" height="16" />
+              <span>Interactive HUD Studio</span>
+              <span class="badge-live">Simulated telemetry</span>
+            </div>
+            <div class="scene-switcher" role="group" aria-label="Preview scene">
+              <button class="scene-btn active" data-scene="dark">Dark Game</button>
+              <button class="scene-btn" data-scene="bright">Bright Scene</button>
+              <button class="scene-btn" data-scene="desktop">Desktop</button>
+            </div>
+          </div>
+
+          <div class="studio-stage scene-dark" id="studio-stage">
+            <div class="stage-label">TOP-RIGHT · INWARD-GROWING ANCHOR</div>
+            <div class="hud-preview-anchor">
+              <div class="hud-sim" id="hud-sim"></div>
+            </div>
+          </div>
+
+          <div class="studio-controls">
+            <div class="control-group">
+              <span class="control-label">Layout</span>
+              <div class="pill-row" id="layout-pills">
+                <button class="pill active" data-layout="inline-sig">Inline Signature</button>
+                <button class="pill" data-layout="inline-full">Inline Full</button>
+                <button class="pill" data-layout="minimal">Minimal</button>
+                <button class="pill" data-layout="compact">Compact</button>
+                <button class="pill" data-layout="vertical">Vertical</button>
+              </div>
+            </div>
+
+            <div class="control-group">
+              <span class="control-label">Metrics (toggle live)</span>
+              <div class="pill-row" id="metric-pills">
+                <button class="chip active" data-metric="fps">FPS</button>
+                <button class="chip active" data-metric="low">1% Low</button>
+                <button class="chip active" data-metric="ft">Frame</button>
+                <button class="chip active" data-metric="gpu">GPU</button>
+                <button class="chip active" data-metric="temp">Temp</button>
+                <button class="chip active" data-metric="cpu">CPU</button>
+                <button class="chip active" data-metric="ram">RAM</button>
+                <button class="chip" data-metric="vram">VRAM</button>
+              </div>
+            </div>
+
+            <div class="control-group control-slider">
+              <div class="slider-head">
+                <span class="control-label">Backdrop Opacity</span>
+                <span class="mono-val" id="opacity-val">78%</span>
+              </div>
+              <input type="range" id="opacity-slider" min="0" max="100" value="78" aria-label="Backdrop opacity" />
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Key Metrics Strip -->
+    <section class="stats-strip">
+      <div class="container stats-grid">
+        <div class="stat-card reveal">
+          <div class="stat-num">17.9×</div>
+          <div class="stat-label">Lower Working Set</div>
+          <div class="stat-sub">29.09 MiB vs 520.40 MiB</div>
+        </div>
+        <div class="stat-card reveal">
+          <div class="stat-num">36×</div>
+          <div class="stat-label">Lower Private Bytes</div>
+          <div class="stat-sub">12.80 MiB vs 460.60 MiB</div>
+        </div>
+        <div class="stat-card reveal">
+          <div class="stat-num">0.69 <small>MiB</small></div>
+          <div class="stat-label">Core Executable</div>
+          <div class="stat-sub">Native Rust + Win32 + GDI</div>
+        </div>
+        <div class="stat-card reveal">
+          <div class="stat-num">100%</div>
+          <div class="stat-label">NVML RAM Reclaimed</div>
+          <div class="stat-sub">-21.90 MiB on worker exit</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Benchmarks -->
+    <section class="section" id="benchmarks">
+      <div class="container">
+        <div class="section-head reveal">
+          <span class="eyebrow">MEASURED BENCHMARKS</span>
+          <h2>Tiny footprint. Real numbers.</h2>
+          <p>
+            Measured on Windows 11 Pro Build 26300, Intel Core i7-13620H (10C/16T), NVIDIA RTX 4060 Laptop GPU (Driver 32.0.16.2147) + Intel UHD Graphics, 15.7 GB RAM.
+          </p>
+        </div>
+
+        <div class="bench-card reveal" id="bench-bars">
+          <div class="bench-row">
+            <div class="bench-meta">
+              <span class="bench-name">NVIDIA Overlay + FrameView SDK <small>(9 procs, CEF baseline)</small></span>
+              <span class="bench-val">520.40 MiB WS · 460.60 MiB Priv</span>
+            </div>
+            <div class="bench-track"><div class="bench-fill bench-fill-muted" data-pct="100"></div></div>
+          </div>
+
+          <div class="bench-row">
+            <div class="bench-meta">
+              <span class="bench-name">FLICK Advanced <small>(3 procs · +PresentMon +NVML worker, P3.5)</small></span>
+              <span class="bench-val">55.06 MiB WS · 30.51 MiB Priv</span>
+            </div>
+            <div class="bench-track"><div class="bench-fill bench-fill-warn" data-pct="10.6"></div></div>
+          </div>
+
+          <div class="bench-row">
+            <div class="bench-meta">
+              <span class="bench-name">FLICK Balanced + Control Center <small>(2 procs · all 6 pages open)</small></span>
+              <span class="bench-val">32.78 MiB WS · 13.12 MiB Priv</span>
+            </div>
+            <div class="bench-track"><div class="bench-fill bench-fill-lime" data-pct="6.3"></div></div>
+          </div>
+
+          <div class="bench-row">
+            <div class="bench-meta">
+              <span class="bench-name">FLICK Balanced <small>(2 procs · +Intel PresentMon v2.6.1 · ~0.08% CPU)</small></span>
+              <span class="bench-val bench-highlight">29.09 MiB WS · 12.80 MiB Priv</span>
+            </div>
+            <div class="bench-track"><div class="bench-fill bench-fill-lime" data-pct="5.6"></div></div>
+          </div>
+
+          <div class="bench-row">
+            <div class="bench-meta">
+              <span class="bench-name">FLICK Hidden (cold) <small>(1 proc · idle in system tray)</small></span>
+              <span class="bench-val bench-highlight">9.75 MiB WS · 1.80 MiB Priv</span>
+            </div>
+            <div class="bench-track"><div class="bench-fill bench-fill-lime" data-pct="1.9"></div></div>
+          </div>
+
+          <p class="bench-footnote">
+            <strong>Honest comparison:</strong> NVIDIA Overlay + FrameView ships additional features beyond telemetry (capture, Instant Replay, filters).
+            These bars compare resident process memory footprints, not equivalent feature sets or guaranteed FPS gains.
+            FLICK <code>Advanced</code> currently exceeds the 35 MiB WS goal; an NVAPI spike (+3.27 MiB Private) is planned for v1.1.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Real Screenshots Gallery -->
+    <section class="section section-alt" id="screenshots">
+      <div class="container">
+        <div class="section-head reveal">
+          <span class="eyebrow">REAL WINDOWS CAPTURES</span>
+          <h2>Designed like a native utility, not a web app.</h2>
+          <p>Custom borderless Win11 dark chrome, DWM rounded corners, grayscale anti-aliased GDI text, and zero visual clutter.</p>
+        </div>
+
+        <div class="gallery-tabs reveal" role="tablist" aria-label="Screenshots">
+          <button class="gtab active" data-shot="control-center">Control Center</button>
+          <button class="gtab" data-shot="inline-sig">Inline Signature</button>
+          <button class="gtab" data-shot="inline-full">Inline Full</button>
+          <button class="gtab" data-shot="minimal">Minimal</button>
+          <button class="gtab" data-shot="compact">Compact</button>
+          <button class="gtab" data-shot="vertical">Vertical</button>
+        </div>
+
+        <figure class="gallery-frame reveal" id="gallery-frame">
+          <img id="gallery-img" src="assets/control-center.png" alt="FLICK Control Center screenshot" />
+          <figcaption id="gallery-cap">Control Center — Custom dark Win11 chrome with 6 pages, embedded app icon, and Snap Layouts. Click image to zoom.</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <!-- Architecture & Security Bento -->
+    <section class="section" id="architecture">
+      <div class="container">
+        <div class="section-head reveal">
+          <span class="eyebrow">ARCHITECTURE & SECURITY</span>
+          <h2>Built clean from the Win32 layer up.</h2>
+          <p>Every subsystem exists for one reason: accurate telemetry with minimal overhead and zero attack surface.</p>
+        </div>
+
+        <div class="bento-grid">
+          <article class="bento-card bento-wide reveal">
+            <div class="bento-tag">RENDERER</div>
+            <h3>Pure Win32 + GDI/DIB</h3>
+            <p>Layered click-through surface (<code>WS_EX_NOACTIVATE | WS_EX_TRANSPARENT | WS_EX_TOPMOST</code>) with custom grayscale luminance alpha compositing (<code>draw_aa_text</code>). Zero WebView, zero GPU wakeup for text rasterization.</p>
+          </article>
+
+          <article class="bento-card reveal">
+            <div class="bento-tag">TELEMETRY</div>
+            <h3>Intel PresentMon v2.6.1</h3>
+            <p>Real Displayed FPS, 30s rolling 1% Low (≥60 frame warm-up), Frametime, and GPU latency via upstream MIT PresentMon.</p>
+          </article>
+
+          <article class="bento-card reveal">
+            <div class="bento-tag">SECURITY</div>
+            <h3>SHA-256 Pinned Spawn</h3>
+            <p>Pure-Rust streaming SHA-256 check verifies <code>PresentMon-2.6.1-x64.exe</code> before launch. Tampered binaries are blocked (<code>spawned=0</code>).</p>
+          </article>
+
+          <article class="bento-card reveal">
+            <div class="bento-tag">LIFECYCLE</div>
+            <h3>NVML Worker Isolation</h3>
+            <p>Loading <code>nvml.dll</code> directly leaks +20.89 MiB Private RAM. FLICK isolates it in a <code>--nvml-worker</code> child and reclaims 100% on exit.</p>
+          </article>
+
+          <article class="bento-card reveal">
+            <div class="bento-tag">STABILITY</div>
+            <h3>Zero Orphan Guarantee</h3>
+            <p>Windows Job Object (<code>KILL_ON_JOB_CLOSE</code>) cleans up child processes even on force-kill. Verified across 100 stress cycles.</p>
+          </article>
+
+          <article class="bento-card reveal">
+            <div class="bento-tag">PRIVACY</div>
+            <h3>Zero Injection &amp; Local Only</h3>
+            <p>No DLL injection, no kernel drivers, no accounts, no network calls. Config saves atomically to <code>%APPDATA%\flick\config.toml</code>.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Download & Verify -->
+    <section class="section section-alt" id="download">
+      <div class="container">
+        <div class="section-head reveal">
+          <span class="eyebrow">DOWNLOAD · v1.0.0-rc.1</span>
+          <h2>Ready in seconds. Verify every byte.</h2>
+          <p>Free, open source under MIT. Zero admin required for the per-user installer or portable ZIP.</p>
+        </div>
+
+        <div class="download-grid">
+          <div class="dl-card dl-card-featured reveal">
+            <div class="dl-badge">Recommended</div>
+            <h3>Windows Installer</h3>
+            <p class="dl-desc">Zero-admin per-user setup with Start Menu shortcut, taskbar/tray icon, optional Start with Windows, and clean uninstaller.</p>
+            <div class="dl-meta"><code>FLICK-1.0.0-rc.1-win-x64-setup.exe</code> · <strong>1.88 MiB</strong></div>
+            <a class="btn btn-primary btn-lg btn-full" href="https://github.com/KanzuXHorizon/flick/releases/download/v1.0.0-rc.1/FLICK-1.0.0-rc.1-win-x64-setup.exe">
+              Download Setup (.exe)
+            </a>
+            <div class="hash-row">
+              <code id="hash-setup">6229F54858F37BB52856DB1DC6DD52CF021CD233DBA21FAA7DA3209C4A13F2EE</code>
+              <button class="copy-btn" data-copy="6229F54858F37BB52856DB1DC6DD52CF021CD233DBA21FAA7DA3209C4A13F2EE">Copy</button>
+            </div>
+          </div>
+
+          <div class="dl-card reveal">
+            <div class="dl-badge dl-badge-muted">No install</div>
+            <h3>Portable Archive</h3>
+            <p class="dl-desc">Extract anywhere and run <code>flick.exe</code>. Bundled with verified Intel PresentMon v2.6.1, docs, and helper scripts.</p>
+            <div class="dl-meta"><code>FLICK-1.0.0-rc.1-win-x64-portable.zip</code> · <strong>0.75 MiB</strong></div>
+            <a class="btn btn-secondary btn-lg btn-full" href="https://github.com/KanzuXHorizon/flick/releases/download/v1.0.0-rc.1/FLICK-1.0.0-rc.1-win-x64-portable.zip">
+              Download Portable (.zip)
+            </a>
+            <div class="hash-row">
+              <code id="hash-zip">A559B37574397A59EFD69A083E0BA135308C8F0BE03ADB1D2C5915F8CD7AD284</code>
+              <button class="copy-btn" data-copy="A559B37574397A59EFD69A083E0BA135308C8F0BE03ADB1D2C5915F8CD7AD284">Copy</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="verify-box reveal">
+          <div class="verify-head">
+            <span>Verify integrity in PowerShell</span>
+            <button class="copy-btn" data-copy="Get-FileHash .\FLICK-1.0.0-rc.1-win-x64-setup.exe -Algorithm SHA256">Copy command</button>
+          </div>
+          <pre><code>Get-FileHash .\FLICK-1.0.0-rc.1-win-x64-setup.exe -Algorithm SHA256</code></pre>
+        </div>
+
+        <div class="notice-box reveal">
+          <strong>Release Candidate &amp; SmartScreen notice:</strong>
+          <code>v1.0.0-rc.1</code> is not yet signed with a publicly trusted Authenticode certificate, so Windows SmartScreen may show
+          <em>“Windows protected your PC”</em>. Verify the SHA-256 hash against
+          <a href="https://github.com/KanzuXHorizon/flick/releases/download/v1.0.0-rc.1/SHA256SUMS.txt" target="_blank" rel="noopener">SHA256SUMS.txt</a>,
+          then click <strong>More info → Run anyway</strong> — or build directly from source on GitHub.
+          Legacy Exclusive Fullscreen is unsupported by design (zero DLL injection); use Borderless Fullscreen.
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div class="footer-brand">
+        <img src="assets/flick-wordmark.svg" alt="FLICK — Performance, without the overhead." height="40" />
+        <p>Open-source MIT software · Built with Rust, Win32 &amp; Intel PresentMon v2.6.1 (MIT).</p>
+      </div>
+      <div class="footer-links">
+        <a href="https://github.com/KanzuXHorizon/flick" target="_blank" rel="noopener">GitHub</a>
+        <a href="https://github.com/KanzuXHorizon/flick/releases" target="_blank" rel="noopener">Releases</a>
+        <a href="https://github.com/KanzuXHorizon/flick/blob/main/SECURITY.md" target="_blank" rel="noopener">Security</a>
+        <a href="https://github.com/KanzuXHorizon/flick/blob/main/CHANGELOG.md" target="_blank" rel="noopener">Changelog</a>
+        <a href="https://github.com/KanzuXHorizon/flick/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener">Contributing</a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Lightbox Modal -->
+  <div class="lightbox" id="lightbox" hidden aria-modal="true" role="dialog" aria-label="Screenshot zoom">
+    <button class="lightbox-close" id="lightbox-close" aria-label="Close">×</button>
+    <img id="lightbox-img" src="" alt="" />
+  </div>
+
+  <script src="app.js" defer></script>
+</body>
+</html>
