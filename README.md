@@ -13,6 +13,7 @@
 
 <p align="center">
   <a href="https://github.com/KanzuXHorizon/flick/releases/latest"><img src="https://img.shields.io/github/v/release/KanzuXHorizon/flick?include_prereleases&style=flat-square&color=C7EF99&labelColor=0B0D10&label=release" alt="Release"></a>
+  <a href="https://github.com/KanzuXHorizon/flick/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/KanzuXHorizon/flick/ci.yml?branch=main&style=flat-square&color=C7EF99&labelColor=0B0D10&label=CI" alt="CI"></a>
   <img src="https://img.shields.io/badge/platform-Windows%2010%2F11%20x64-EDF1F5?style=flat-square&labelColor=0B0D10" alt="Platform">
   <img src="https://img.shields.io/badge/built%20with-Rust%20%2B%20Win32%20%2B%20GDI-EDF1F5?style=flat-square&labelColor=0B0D10" alt="Rust">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-EDF1F5?style=flat-square&labelColor=0B0D10" alt="License"></a>
@@ -87,9 +88,9 @@ Grab the latest release from **[GitHub Releases](https://github.com/KanzuXHorizo
 
 | Package | Size | Best For |
 | :--- | :---: | :--- |
-| **`FLICK-1.0.0-rc.1-win-x64-setup.exe`** | `1.88 MiB` | Zero-admin per-user installer with Start Menu shortcut & uninstaller |
-| **`FLICK-1.0.0-rc.1-win-x64-portable.zip`** | `0.75 MiB` | Extract anywhere and run `flick.exe` |
-| **`SHA256SUMS.txt`** | `<1 KiB` | Verify integrity of every release file |
+| [**`FLICK-1.0.0-rc.1-win-x64-setup.exe`**](https://github.com/KanzuXHorizon/flick/releases/download/v1.0.0-rc.1/FLICK-1.0.0-rc.1-win-x64-setup.exe) | `1.88 MiB` | Zero-admin per-user installer with Start Menu shortcut & uninstaller |
+| [**`FLICK-1.0.0-rc.1-win-x64-portable.zip`**](https://github.com/KanzuXHorizon/flick/releases/download/v1.0.0-rc.1/FLICK-1.0.0-rc.1-win-x64-portable.zip) | `0.75 MiB` | Extract anywhere and run `flick.exe` |
+| [**`SHA256SUMS.txt`**](https://github.com/KanzuXHorizon/flick/releases/download/v1.0.0-rc.1/SHA256SUMS.txt) | `<1 KiB` | Verify integrity of every release file |
 
 > **SmartScreen Notice:** `v1.0.0-rc.1` is **not yet signed with a publicly trusted Authenticode certificate**. Windows SmartScreen may show *"Windows protected your PC"*. Verify the file hash against `SHA256SUMS.txt`, then click **More info → Run anyway** (or build from source below). Public OSS code signing is planned once eligible.
 

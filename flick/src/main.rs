@@ -100,7 +100,7 @@ fn main() -> windows::core::Result<()> {
             cfg.layout = l;
         }
         if let Some(ip) = arg_value("--inline-preset").and_then(|s| InlinePreset::from_arg(&s)) {
-            cfg.inline_preset = ip;
+            cfg.apply_inline_preset(ip);
         }
         if has_flag("--hidden") {
             cfg.start_hidden = true;

@@ -1,5 +1,5 @@
 $ErrorActionPreference = "Continue"
-$exe = "C:\Users\KanzuWakazaki\.gemini\antigravity\scratch\flick\flick\target\release\flick.exe"
+$exe = Join-Path $PSScriptRoot "target\release\flick.exe"
 $sizeMiB = [math]::Round((Get-Item $exe).Length / 1MB, 3)
 Write-Host "flick.exe binary size: $sizeMiB MiB"
 

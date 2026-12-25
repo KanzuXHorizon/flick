@@ -1,5 +1,5 @@
 $ErrorActionPreference = "Continue"
-$binDir = "C:\Users\KanzuWakazaki\.gemini\antigravity\scratch\flick\p0-bench\target\release"
+$binDir = Join-Path $PSScriptRoot "target\release"
 $results = @()
 
 function Measure-Renderer {

@@ -855,7 +855,7 @@ impl PanelState {
             Page::Metrics => {
                 self.draw_text(hdc, self.font_h2, COL_TEXT, cx, cy, "Metrics");
                 cy += self.px(26.0);
-                self.draw_text(hdc, self.font_small, COL_MUTED, cx, cy, "Toggle visible metrics for Compact / Vertical. Unavailable sensors display --.");
+                self.draw_text(hdc, self.font_small, COL_MUTED, cx, cy, "Toggle visible metrics for Inline, Compact & Vertical. Unavailable sensors display --.");
                 cy += self.px(30.0);
                 let col_w = (content_w - self.px(14.0)) / 2;
                 for (i, m) in MetricId::ALL.iter().enumerate() {
@@ -1308,7 +1308,7 @@ impl PanelState {
             }
             HitAction::InlinePreset(ip) => {
                 self.cfg.layout = LayoutPreset::Inline;
-                self.cfg.inline_preset = ip;
+                self.cfg.apply_inline_preset(ip);
                 cfg_changed = true;
             }
             HitAction::ToggleLime => {

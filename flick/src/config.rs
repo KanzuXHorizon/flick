@@ -49,6 +49,7 @@ impl Default for FlickConfig {
             visible_metrics: vec![
                 MetricId::Fps,
                 MetricId::Fps1pLow,
+                MetricId::Frametime,
                 MetricId::Gpu,
                 MetricId::GpuTemp,
                 MetricId::Cpu,
@@ -135,43 +136,48 @@ impl FlickConfig {
         }
     }
 
+    pub fn apply_inline_preset(&mut self, preset: InlinePreset) {
+        self.inline_preset = preset;
+        self.visible_metrics = match preset {
+            InlinePreset::Essential => vec![
+                MetricId::Fps,
+                MetricId::Fps1pLow,
+                MetricId::Gpu,
+                MetricId::GpuTemp,
+                MetricId::Cpu,
+                MetricId::Ram,
+            ],
+            InlinePreset::Signature => vec![
+                MetricId::Fps,
+                MetricId::Fps1pLow,
+                MetricId::Frametime,
+                MetricId::Gpu,
+                MetricId::GpuTemp,
+                MetricId::Cpu,
+                MetricId::Ram,
+            ],
+            InlinePreset::Full => vec![
+                MetricId::Fps,
+                MetricId::Fps1pLow,
+                MetricId::Frametime,
+                MetricId::Gpu,
+                MetricId::GpuTemp,
+                MetricId::GpuClock,
+                MetricId::GpuPower,
+                MetricId::Cpu,
+                MetricId::Ram,
+                MetricId::Vram,
+            ],
+        };
+    }
+
     pub fn effective_metrics(&self) -> Vec<MetricId> {
         match self.layout {
-            LayoutPreset::Inline => match self.inline_preset {
-                InlinePreset::Essential => vec![
-                    MetricId::Fps,
-                    MetricId::Fps1pLow,
-                    MetricId::Gpu,
-                    MetricId::GpuTemp,
-                    MetricId::Cpu,
-                    MetricId::Ram,
-                ],
-                InlinePreset::Full => vec![
-                    MetricId::Fps,
-                    MetricId::Fps1pLow,
-                    MetricId::Frametime,
-                    MetricId::Gpu,
-                    MetricId::GpuTemp,
-                    MetricId::GpuClock,
-                    MetricId::GpuPower,
-                    MetricId::Cpu,
-                    MetricId::Ram,
-                    MetricId::Vram,
-                ],
-                InlinePreset::Signature => vec![
-                    MetricId::Fps,
-                    MetricId::Fps1pLow,
-                    MetricId::Frametime,
-                    MetricId::Gpu,
-                    MetricId::GpuTemp,
-                    MetricId::Cpu,
-                    MetricId::Ram,
-                ],
-            },
             LayoutPreset::Minimal => vec![MetricId::Fps, MetricId::Frametime],
-            LayoutPreset::Compact | LayoutPreset::Vertical | LayoutPreset::Custom => {
-                self.visible_metrics.clone()
-            }
+            LayoutPreset::Inline
+            | LayoutPreset::Compact
+            | LayoutPreset::Vertical
+            | LayoutPreset::Custom => self.visible_metrics.clone(),
         }
     }
 }
@@ -200,11 +206,14 @@ mod tests {
     fn inline_config_effective_metrics_match_presets() {
         let mut cfg = FlickConfig::default();
         cfg.layout = LayoutPreset::Inline;
-        cfg.inline_preset = InlinePreset::Essential;
+        cfg.apply_inline_preset(InlinePreset::Essential);
         assert_eq!(cfg.effective_metrics().len(), 6);
-        cfg.inline_preset = InlinePreset::Full;
+        cfg.apply_inline_preset(InlinePreset::Full);
         assert_eq!(cfg.effective_metrics().len(), 10);
-        cfg.inline_preset = InlinePreset::Signature;
+        assert!(cfg.effective_metrics().contains(&MetricId::Vram));
+        cfg.visible_metrics.retain(|&m| m != MetricId::Vram);
+        assert!(!cfg.effective_metrics().contains(&MetricId::Vram));
+        cfg.apply_inline_preset(InlinePreset::Signature);
         assert_eq!(cfg.effective_metrics().len(), 7);
     }
 

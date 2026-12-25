@@ -702,6 +702,7 @@ impl HudWindow {
 
     fn build_inline_runs(cfg: &FlickConfig, snap: &HudSnapshot) -> Vec<InlineRun> {
         let mut runs: Vec<InlineRun> = Vec::new();
+        let has = |m: MetricId| cfg.visible_metrics.contains(&m);
         let use_lime = cfg.inline_lime_accent
             || matches!(cfg.inline_preset, crate::metrics::InlinePreset::Signature);
         let white = 0xEDF1F5u32;
@@ -721,77 +722,111 @@ impl HudWindow {
             }
         };
 
-        if let Some(fps) = snap.fps_avg {
-            let fps_col = if use_lime { COL_LIME_RGB } else { white };
-            if use_lime {
-                runs.push(InlineRun::Text(format!("{:.0} FPS", fps), fps_col, true));
-            } else {
-                runs.push(InlineRun::Text("FPS ".into(), label_col, false));
-                runs.push(InlineRun::Text(format!("{:.0}", fps), fps_col, true));
-            }
-            if let Some(low) = snap.fps_1p_low {
-                runs.push(InlineRun::Text("  1% Low ".into(), label_col, false));
-                runs.push(InlineRun::Text(format!("{:.0}", low), white, true));
-            }
-            if matches!(
-                cfg.inline_preset,
-                crate::metrics::InlinePreset::Full | crate::metrics::InlinePreset::Signature
-            ) {
-                if let Some(ft) = snap.frametime_ms {
-                    runs.push(InlineRun::Text(format!("  {:.1} ms", ft), white, false));
+        // FPS / 1% Low / Frametime group — gated strictly by visible_metrics
+        let mut fps_group_any = false;
+        if has(MetricId::Fps) {
+            if let Some(fps) = snap.fps_avg {
+                let fps_col = if use_lime { COL_LIME_RGB } else { white };
+                if use_lime {
+                    runs.push(InlineRun::Text(format!("{:.0} FPS", fps), fps_col, true));
+                } else {
+                    runs.push(InlineRun::Text("FPS ".into(), label_col, false));
+                    runs.push(InlineRun::Text(format!("{:.0}", fps), fps_col, true));
                 }
+                fps_group_any = true;
+            }
+        }
+        if has(MetricId::Fps1pLow) {
+            if let Some(low) = snap.fps_1p_low {
+                let prefix = if fps_group_any {
+                    "  1% Low "
+                } else {
+                    "1% Low "
+                };
+                runs.push(InlineRun::Text(prefix.into(), label_col, false));
+                runs.push(InlineRun::Text(format!("{:.0}", low), white, true));
+                fps_group_any = true;
+            }
+        }
+        if has(MetricId::Frametime) {
+            if let Some(ft) = snap.frametime_ms {
+                let prefix = if fps_group_any { "  " } else { "" };
+                runs.push(InlineRun::Text(
+                    format!("{prefix}{:.1} ms", ft),
+                    white,
+                    false,
+                ));
             }
         }
 
-        if snap.gpu_pct.is_some()
-            || snap.gpu_temp_c.is_some()
-            || (cfg.inline_preset == crate::metrics::InlinePreset::Full
-                && (snap.gpu_clock_mhz.is_some() || snap.gpu_power_w.is_some()))
-        {
+        // GPU group — gated strictly by visible_metrics
+        let gpu_pct = if has(MetricId::Gpu) {
+            snap.gpu_pct
+        } else {
+            None
+        };
+        let gpu_temp = if has(MetricId::GpuTemp) {
+            snap.gpu_temp_c
+        } else {
+            None
+        };
+        let gpu_clock = if has(MetricId::GpuClock) {
+            snap.gpu_clock_mhz
+        } else {
+            None
+        };
+        let gpu_power = if has(MetricId::GpuPower) {
+            snap.gpu_power_w
+        } else {
+            None
+        };
+        if gpu_pct.is_some() || gpu_temp.is_some() || gpu_clock.is_some() || gpu_power.is_some() {
             push_sep(&mut runs);
             runs.push(InlineRun::Text("GPU ".into(), label_col, false));
             let mut first = true;
-            if let Some(u) = snap.gpu_pct {
+            if let Some(u) = gpu_pct {
                 runs.push(InlineRun::Text(format!("{:.0}%", u), white, true));
                 first = false;
             }
-            if let Some(t) = snap.gpu_temp_c {
+            if let Some(t) = gpu_temp {
                 if !first {
                     runs.push(InlineRun::Text("  ".into(), label_col, false));
                 }
                 runs.push(InlineRun::Text(format!("{}°C", t), white, true));
                 first = false;
             }
-            if cfg.inline_preset == crate::metrics::InlinePreset::Full {
-                if let Some(c) = snap.gpu_clock_mhz {
-                    if !first {
-                        runs.push(InlineRun::Text("  ".into(), label_col, false));
-                    }
-                    runs.push(InlineRun::Text(format!("{} MHz", c), label_col, false));
-                    first = false;
+            if let Some(c) = gpu_clock {
+                if !first {
+                    runs.push(InlineRun::Text("  ".into(), label_col, false));
                 }
-                if let Some(p) = snap.gpu_power_w {
-                    if !first {
-                        runs.push(InlineRun::Text("  ".into(), label_col, false));
-                    }
-                    runs.push(InlineRun::Text(format!("{:.0} W", p), label_col, false));
+                runs.push(InlineRun::Text(format!("{} MHz", c), label_col, false));
+                first = false;
+            }
+            if let Some(p) = gpu_power {
+                if !first {
+                    runs.push(InlineRun::Text("  ".into(), label_col, false));
                 }
+                runs.push(InlineRun::Text(format!("{:.0} W", p), label_col, false));
             }
         }
 
-        if let Some(cpu) = snap.cpu_pct {
-            push_sep(&mut runs);
-            runs.push(InlineRun::Text("CPU ".into(), label_col, false));
-            runs.push(InlineRun::Text(format!("{:.0}%", cpu), white, true));
+        if has(MetricId::Cpu) {
+            if let Some(cpu) = snap.cpu_pct {
+                push_sep(&mut runs);
+                runs.push(InlineRun::Text("CPU ".into(), label_col, false));
+                runs.push(InlineRun::Text(format!("{:.0}%", cpu), white, true));
+            }
         }
 
-        if let Some(ram) = snap.ram_used_gb {
-            push_sep(&mut runs);
-            runs.push(InlineRun::Text("RAM ".into(), label_col, false));
-            runs.push(InlineRun::Text(format!("{:.1} GB", ram), white, true));
+        if has(MetricId::Ram) {
+            if let Some(ram) = snap.ram_used_gb {
+                push_sep(&mut runs);
+                runs.push(InlineRun::Text("RAM ".into(), label_col, false));
+                runs.push(InlineRun::Text(format!("{:.1} GB", ram), white, true));
+            }
         }
 
-        if cfg.inline_preset == crate::metrics::InlinePreset::Full {
+        if has(MetricId::Vram) {
             if let Some(vram) = snap.vram_used_gb {
                 push_sep(&mut runs);
                 runs.push(InlineRun::Text("VRAM ".into(), label_col, false));
@@ -1338,5 +1373,69 @@ impl Drop for HudWindow {
             let _ = ReleaseDC(None, self.screen_dc);
             let _ = DestroyWindow(self.hwnd);
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::metrics::InlinePreset;
+
+    fn runs_text(runs: &[InlineRun]) -> String {
+        runs.iter()
+            .map(|r| match r {
+                InlineRun::Hairline => "|".to_string(),
+                InlineRun::Text(s, _, _) => s.clone(),
+            })
+            .collect()
+    }
+
+    #[test]
+    fn inline_runs_respect_visible_metrics_toggles() {
+        let mut cfg = FlickConfig::default();
+        cfg.layout = LayoutPreset::Inline;
+        cfg.apply_inline_preset(InlinePreset::Full);
+
+        let snap = HudSnapshot {
+            fps_avg: Some(144.0),
+            fps_1p_low: Some(112.0),
+            frametime_ms: Some(6.9),
+            gpu_pct: Some(96.0),
+            gpu_temp_c: Some(68),
+            gpu_clock_mhz: Some(2370),
+            gpu_power_w: Some(72.0),
+            cpu_pct: Some(23.0),
+            ram_used_gb: Some(9.7),
+            vram_used_gb: Some(4.8),
+            ..Default::default()
+        };
+
+        let full = runs_text(&HudWindow::build_inline_runs(&cfg, &snap));
+        assert!(full.contains("VRAM"), "expected VRAM when enabled: {full}");
+        assert!(
+            full.contains("1% Low"),
+            "expected 1% Low when enabled: {full}"
+        );
+        assert!(full.contains("MHz"), "expected MHz when enabled: {full}");
+
+        cfg.visible_metrics
+            .retain(|&m| m != MetricId::Vram && m != MetricId::Fps1pLow && m != MetricId::GpuClock);
+        let filtered = runs_text(&HudWindow::build_inline_runs(&cfg, &snap));
+        assert!(
+            !filtered.contains("VRAM"),
+            "VRAM should be hidden when disabled: {filtered}"
+        );
+        assert!(
+            !filtered.contains("1% Low"),
+            "1% Low should be hidden when disabled: {filtered}"
+        );
+        assert!(
+            !filtered.contains("MHz"),
+            "MHz should be hidden when disabled: {filtered}"
+        );
+        assert!(
+            filtered.contains("GPU "),
+            "GPU label should remain: {filtered}"
+        );
     }
 }
