@@ -1,0 +1,19 @@
+# Rust build outputs
+**/target/
+
+# Compiled binaries and release archives (published via GitHub Releases)
+dist/*.exe
+dist/*.zip
+*.pdb
+
+# Local downloaded tools / scratch caches
+tools/
+
+# Runtime / temp files
+*.tmp
+*.corrupt
+
+# OS metadata
+.DS_Store
+Thumbs.db
+desktop.ini

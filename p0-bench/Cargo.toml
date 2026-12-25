@@ -1,0 +1,17 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/bench-gdi",
+    "crates/bench-tiny-skia",
+    "crates/bench-d2d",
+    "crates/bench-nvml",
+    "crates/bench-nvapi",
+    "crates/bench-p05",
+]
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+panic = "abort"
+strip = true

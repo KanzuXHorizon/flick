@@ -1,0 +1,24 @@
+[package]
+name = "flick-setup"
+version = "1.0.0-rc.1"
+edition = "2021"
+description = "FLICK Setup — Per-user native Windows installer"
+
+[[bin]]
+name = "flick-setup"
+path = "src/main.rs"
+
+[dependencies]
+windows = { version = "0.101", features = [
+    "Win32_Foundation",
+    "Win32_Security",
+    "Win32_System_Registry",
+    "Win32_UI_WindowsAndMessaging",
+] }
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+panic = "abort"
+strip = true
