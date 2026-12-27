@@ -1,0 +1,12 @@
+=== English (X / LinkedIn / Discord / Reddit) ===
+Most gaming overlays burn 520.4 MiB of RAM just to show your FPS.
+FLICK does it in 29.09 MiB — pure Rust, Win32, and GDI/DIB with zero Chromium, zero DLL injection, and SHA-256 verified PresentMon v2.6.1.
+0.69 MiB core binary, MIT open source: https://flick.hzi.io.vn · https://github.com/KanzuXHorizon/flick
+
+=== Short (Reels / TikTok / Shorts caption) ===
+520.4 MiB → 29.09 MiB just to show your FPS. Meet FLICK — native Rust + Win32 gaming overlay. Zero Chromium, zero bloat. MIT open source: flick.hzi.io.vn
+
+=== Tiếng Việt ===
+Phần lớn overlay gaming ngốn tới 520.4 MiB RAM chỉ để hiện FPS.
+FLICK chỉ tốn 29.09 MiB — viết thuần Rust + Win32 + GDI/DIB, không Chromium, không inject DLL, có kiểm tra SHA-256 cho PresentMon v2.6.1.
+File lõi chỉ 0.69 MiB, mã nguồn mở MIT: https://flick.hzi.io.vn · https://github.com/KanzuXHorizon/flick

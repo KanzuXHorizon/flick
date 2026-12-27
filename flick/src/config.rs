@@ -28,6 +28,7 @@ pub struct FlickConfig {
     pub start_hidden: bool,
     pub start_minimized: bool,
     pub auto_show_in_games: bool,
+    pub show_game_toast: bool,
     pub avoid_dgpu_on_battery: bool,
 }
 
@@ -63,6 +64,7 @@ impl Default for FlickConfig {
             start_hidden: false,
             start_minimized: true,
             auto_show_in_games: false,
+            show_game_toast: true,
             avoid_dgpu_on_battery: true,
         }
     }

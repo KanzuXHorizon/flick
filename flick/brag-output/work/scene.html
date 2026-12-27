@@ -1,0 +1,1122 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>FLICK Launch Video</title>
+<style>
+  :root {
+    --bg: #07090C;
+    --bg-alt: #0B0D10;
+    --surface: #121417;
+    --surface-2: #181C21;
+    --border: #262C36;
+    --border-hi: #343E4C;
+    --text: #EDF1F5;
+    --muted: #929EAA;
+    --dim: #64707D;
+    --lime: #C7EF99;
+    --lime-glow: rgba(199, 239, 153, 0.22);
+    --warn: #F0C674;
+    --red: #EF4444;
+    --font-display: "Segoe UI Variable Display", "Segoe UI", system-ui, -apple-system, sans-serif;
+    --font-sans: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, sans-serif;
+    --font-mono: "Cascadia Mono", "Consolas", ui-monospace, monospace;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  #stage {
+    position: relative;
+    overflow: hidden;
+    background: var(--bg);
+  }
+  body.landscape #stage { width: 1920px; height: 1080px; }
+  body.vertical #stage { width: 1080px; height: 1920px; }
+
+  /* Subtle ambient grid + radial glow */
+  #bg-grid {
+    position: absolute;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(255,255,255,0.025) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,0.025) 1px, transparent 1px);
+    background-size: 72px 72px;
+    mask-image: radial-gradient(ellipse 80% 75% at 50% 45%, #000 35%, transparent 100%);
+    -webkit-mask-image: radial-gradient(ellipse 80% 75% at 50% 45%, #000 35%, transparent 100%);
+    pointer-events: none;
+  }
+  #bg-glow {
+    position: absolute;
+    left: 50%;
+    top: 44%;
+    transform: translate(-50%, -50%);
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(199, 239, 153, 0.16) 0%, rgba(199, 239, 153, 0.04) 40%, transparent 72%);
+    pointer-events: none;
+  }
+  body.landscape #bg-glow { width: 1300px; height: 900px; }
+  body.vertical #bg-glow { width: 1020px; height: 1100px; }
+
+  #beat-pulse {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    border: 2px solid rgba(199, 239, 153, 0.0);
+    box-shadow: inset 0 0 120px rgba(199, 239, 153, 0.0);
+  }
+
+  #bg-canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+
+  /* Safe-zone guide for vertical verification only (?safe=1) */
+  #safe-overlay {
+    display: none;
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 9999;
+  }
+  body.show-safe.vertical #safe-overlay { display: block; }
+  .safe-top { position: absolute; top: 0; left: 0; right: 0; height: 250px; background: rgba(255, 60, 60, 0.18); border-bottom: 2px dashed rgba(255,80,80,0.8); }
+  .safe-bot { position: absolute; bottom: 0; left: 0; right: 0; height: 384px; background: rgba(255, 60, 60, 0.18); border-top: 2px dashed rgba(255,80,80,0.8); }
+  .safe-right { position: absolute; top: 960px; right: 0; width: 140px; bottom: 384px; background: rgba(255, 180, 40, 0.18); border-left: 2px dashed rgba(255,180,40,0.85); }
+
+  /* Scenes */
+  .scene {
+    display: none;
+    position: absolute;
+    inset: 0;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    z-index: 10;
+  }
+  body.vertical .scene {
+    padding: 270px 156px 410px 56px; /* keeps lower-half right 140px clear and y within 250..1536 */
+  }
+  body.landscape .scene {
+    padding: 72px 110px;
+  }
+
+  /* Top subtle brand corner pill during inner scenes */
+  #corner-brand {
+    position: absolute;
+    display: none;
+    align-items: center;
+    gap: 12px;
+    z-index: 25;
+    opacity: 0.9;
+  }
+  body.landscape #corner-brand { top: 44px; left: 64px; }
+  body.vertical #corner-brand { top: 266px; left: 64px; }
+  #corner-brand img { width: 32px; height: 32px; border-radius: 7px; }
+  #corner-brand span {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 20px;
+    letter-spacing: 0.18em;
+    color: var(--text);
+  }
+
+  /* Scene progress bar (bottom edge in landscape, safe bottom in vertical) */
+  #progress-wrap {
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: 4px;
+    background: rgba(255,255,255,0.06);
+    z-index: 30;
+  }
+  body.landscape #progress-wrap { bottom: 0; }
+  body.vertical #progress-wrap { bottom: 0; }
+  #progress-bar {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, rgba(199,239,153,0.45), var(--lime));
+  }
+
+  /* Dip flash overlay for clean transitions */
+  #flash {
+    position: absolute;
+    inset: 0;
+    background: #07090C;
+    opacity: 0;
+    pointer-events: none;
+    z-index: 50;
+  }
+
+  /* Shared components */
+  .eyebrow {
+    font-family: var(--font-mono);
+    font-size: 16px;
+    font-weight: 600;
+    letter-spacing: 0.18em;
+    color: var(--lime);
+    text-transform: uppercase;
+  }
+  body.vertical .eyebrow { font-size: 18px; }
+
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 22px;
+    border-radius: 999px;
+    background: rgba(18, 20, 23, 0.92);
+    border: 1px solid var(--border-hi);
+    font-family: var(--font-mono);
+    font-size: 17px;
+    color: var(--muted);
+  }
+  .pill .dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--lime);
+    box-shadow: 0 0 14px var(--lime);
+  }
+
+  /* ================= SCENE 1: HOOK ================= */
+  .hook-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 20px;
+  }
+  .hook-compare {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 44px;
+    flex-wrap: nowrap;
+  }
+  body.vertical .hook-compare {
+    flex-direction: column;
+    gap: 28px;
+  }
+  .hook-bad-wrap {
+    position: relative;
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  .hook-bad {
+    font-family: var(--font-display);
+    font-weight: 700;
+    letter-spacing: -0.04em;
+    color: #9AA5B1;
+    line-height: 1;
+    white-space: nowrap;
+  }
+  body.landscape .hook-bad { font-size: 124px; }
+  body.vertical .hook-bad { font-size: 118px; }
+  .hook-bad-strike {
+    position: absolute;
+    left: -10px;
+    right: -10px;
+    top: 52%;
+    height: 10px;
+    background: var(--red);
+    border-radius: 6px;
+    transform-origin: left center;
+    box-shadow: 0 0 24px rgba(239, 68, 68, 0.55);
+  }
+  .hook-arrow {
+    font-family: var(--font-mono);
+    font-size: 56px;
+    color: var(--dim);
+    font-weight: 700;
+  }
+  body.vertical .hook-arrow { transform: rotate(90deg); font-size: 48px; }
+  .hook-good {
+    font-family: var(--font-display);
+    font-weight: 700;
+    letter-spacing: -0.04em;
+    color: var(--lime);
+    line-height: 1;
+    text-shadow: 0 0 48px rgba(199, 239, 153, 0.34);
+    white-space: nowrap;
+  }
+  body.landscape .hook-good { font-size: 152px; }
+  body.vertical .hook-good { font-size: 142px; }
+  .hook-sub {
+    font-family: var(--font-display);
+    font-weight: 600;
+    color: var(--text);
+    letter-spacing: -0.02em;
+    margin-top: 12px;
+  }
+  body.landscape .hook-sub { font-size: 44px; }
+  body.vertical .hook-sub { font-size: 42px; max-width: 780px; }
+  .hook-micro {
+    font-family: var(--font-mono);
+    font-size: 19px;
+    color: var(--muted);
+    margin-top: 4px;
+  }
+
+  /* ================= SCENE 2: REVEAL ================= */
+  .reveal-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 24px;
+  }
+  .brand-hero-row {
+    display: flex;
+    align-items: center;
+    gap: 34px;
+  }
+  body.vertical .brand-hero-row {
+    flex-direction: column;
+    gap: 24px;
+  }
+  .brand-icon-box {
+    border-radius: 34px;
+    background: var(--lime);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 24px 80px rgba(199, 239, 153, 0.32), 0 0 0 1px rgba(255,255,255,0.2) inset;
+  }
+  body.landscape .brand-icon-box { width: 152px; height: 152px; }
+  body.vertical .brand-icon-box { width: 168px; height: 168px; }
+  .brand-icon-box svg { width: 68%; height: 68%; }
+
+  .brand-word {
+    font-family: var(--font-display);
+    font-weight: 800;
+    letter-spacing: 0.22em;
+    color: var(--text);
+    line-height: 1;
+    padding-left: 0.22em;
+  }
+  body.landscape .brand-word { font-size: 132px; }
+  body.vertical .brand-word { font-size: 118px; }
+
+  .brand-tagline {
+    font-family: var(--font-display);
+    font-weight: 500;
+    color: var(--muted);
+    letter-spacing: -0.015em;
+  }
+  body.landscape .brand-tagline { font-size: 40px; }
+  body.vertical .brand-tagline { font-size: 38px; max-width: 780px; line-height: 1.25; }
+
+  .brand-chips {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 14px;
+    margin-top: 10px;
+  }
+  .chip-dark {
+    padding: 10px 20px;
+    border-radius: 10px;
+    background: var(--surface);
+    border: 1px solid var(--border-hi);
+    font-family: var(--font-mono);
+    font-size: 18px;
+    color: var(--text);
+  }
+  .chip-dark strong { color: var(--lime); }
+
+  /* ================= SCENE 3: BENCHMARKS ================= */
+  .bench-wrap {
+    width: 100%;
+    max-width: 1460px;
+    display: flex;
+    flex-direction: column;
+    gap: 28px;
+  }
+  body.vertical .bench-wrap { max-width: 880px; gap: 26px; }
+  .bench-head {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  body.vertical .bench-head { text-align: left; }
+  .bench-title {
+    font-family: var(--font-display);
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    color: var(--text);
+  }
+  body.landscape .bench-title { font-size: 56px; }
+  body.vertical .bench-title { font-size: 52px; line-height: 1.1; }
+
+  .bench-panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 36px 40px;
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+    box-shadow: 0 30px 90px rgba(0,0,0,0.5);
+  }
+  body.vertical .bench-panel { padding: 30px 28px; gap: 20px; }
+
+  .b-row { display: flex; flex-direction: column; gap: 8px; }
+  .b-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 16px;
+  }
+  .b-name {
+    font-weight: 600;
+    font-size: 22px;
+    color: var(--text);
+  }
+  .b-name small {
+    color: var(--dim);
+    font-weight: 400;
+    font-size: 16px;
+    margin-left: 8px;
+  }
+  body.vertical .b-name { font-size: 20px; }
+  body.vertical .b-name small { display: block; margin-left: 0; font-size: 14px; }
+  .b-val {
+    font-family: var(--font-mono);
+    font-weight: 600;
+    font-size: 21px;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+  .b-val.lime { color: var(--lime); }
+  body.vertical .b-val { font-size: 19px; }
+
+  .b-track {
+    height: 18px;
+    background: #1B2027;
+    border-radius: 999px;
+    overflow: hidden;
+  }
+  .b-fill {
+    height: 100%;
+    border-radius: 999px;
+    width: 0%;
+  }
+  .b-fill-muted { background: linear-gradient(90deg, #4B5563, #6B7280); }
+  .b-fill-warn { background: linear-gradient(90deg, #C7A459, var(--warn)); }
+  .b-fill-lime { background: linear-gradient(90deg, #98CE6A, var(--lime)); box-shadow: 0 0 18px rgba(199,239,153,0.45); }
+
+  .kpi-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 20px;
+  }
+  body.vertical .kpi-row { gap: 14px; }
+  .kpi-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 22px 24px;
+    text-align: center;
+  }
+  body.vertical .kpi-card { padding: 18px 10px; }
+  .kpi-num {
+    font-family: var(--font-display);
+    font-weight: 700;
+    color: var(--lime);
+    line-height: 1.05;
+  }
+  body.landscape .kpi-num { font-size: 48px; }
+  body.vertical .kpi-num { font-size: 38px; }
+  .kpi-lbl {
+    font-size: 16px;
+    color: var(--muted);
+    margin-top: 6px;
+  }
+  body.vertical .kpi-lbl { font-size: 14px; }
+
+  .bench-note {
+    font-family: var(--font-mono);
+    font-size: 14px;
+    color: var(--dim);
+    text-align: center;
+  }
+
+  /* ================= SCENE 4: LIVE HUD + CONTROL CENTER ================= */
+  .hud-scene-wrap {
+    width: 100%;
+    max-width: 1580px;
+    display: grid;
+    grid-template-columns: 1.05fr 0.95fr;
+    gap: 44px;
+    align-items: center;
+  }
+  body.vertical .hud-scene-wrap {
+    max-width: 880px;
+    grid-template-columns: 1fr;
+    gap: 28px;
+  }
+  .hud-col-left {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+  .hud-title {
+    font-family: var(--font-display);
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    line-height: 1.08;
+  }
+  body.landscape .hud-title { font-size: 54px; }
+  body.vertical .hud-title { font-size: 48px; }
+
+  .hud-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    margin-top: 6px;
+  }
+  .hud-card-label {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    letter-spacing: 0.14em;
+    color: var(--dim);
+    text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+  .hud-native-bar {
+    display: inline-flex;
+    align-items: center;
+    gap: 14px;
+    padding: 13px 22px;
+    border-radius: 10px;
+    background: rgba(18, 20, 23, 0.92);
+    border: 1px solid rgba(255,255,255,0.12);
+    font-family: var(--font-sans);
+    font-size: 20px;
+    font-weight: 600;
+    box-shadow: 0 18px 46px rgba(0,0,0,0.48);
+    width: fit-content;
+    max-width: 100%;
+    white-space: nowrap;
+  }
+  body.vertical .hud-native-bar { font-size: 17px; padding: 11px 16px; gap: 10px; }
+  .hud-native-bar .hl { color: var(--lime); font-weight: 700; }
+  .hud-native-bar .lbl { color: #9CA7B4; font-weight: 400; }
+  .hud-native-bar .pipe { width: 1px; height: 20px; background: #2B3139; display: inline-block; }
+
+  .hud-mini-row {
+    display: flex;
+    gap: 16px;
+    flex-wrap: nowrap;
+  }
+  .hud-mini-card {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 10px;
+    padding: 14px 22px;
+    border-radius: 10px;
+    background: rgba(18, 20, 23, 0.94);
+    border: 1px solid rgba(255,255,255,0.12);
+    box-shadow: 0 18px 46px rgba(0,0,0,0.48);
+  }
+  .hud-mini-card .big {
+    font-size: 36px;
+    font-weight: 700;
+    color: var(--lime);
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+  }
+  .hud-mini-card .unit {
+    font-size: 15px;
+    color: var(--muted);
+    font-weight: 500;
+  }
+  .hud-mini-card .sep-v {
+    width: 1px;
+    height: 26px;
+    background: #2B3139;
+    align-self: center;
+  }
+  .hud-mini-card .ft {
+    font-family: var(--font-mono);
+    font-size: 18px;
+    color: var(--text);
+  }
+
+  .sim-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-family: var(--font-mono);
+    font-size: 13px;
+    color: var(--dim);
+  }
+  .sim-badge i {
+    width: 7px; height: 7px; border-radius: 50%; background: var(--lime); display: inline-block;
+  }
+
+  .cc-window {
+    border-radius: 14px;
+    overflow: hidden;
+    border: 1px solid rgba(199, 239, 153, 0.25);
+    box-shadow: 0 34px 96px rgba(0, 0, 0, 0.72), 0 0 60px rgba(199, 239, 153, 0.08);
+    background: #0B0D10;
+  }
+  .cc-window img {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  /* ================= SCENE 5: ENGINEERING ================= */
+  .eng-wrap {
+    width: 100%;
+    max-width: 1480px;
+    display: flex;
+    flex-direction: column;
+    gap: 32px;
+  }
+  body.vertical .eng-wrap { max-width: 880px; gap: 26px; }
+  .eng-head { display: flex; flex-direction: column; gap: 10px; }
+  .eng-title {
+    font-family: var(--font-display);
+    font-weight: 700;
+    letter-spacing: -0.03em;
+  }
+  body.landscape .eng-title { font-size: 56px; }
+  body.vertical .eng-title { font-size: 50px; line-height: 1.1; }
+
+  .eng-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 24px;
+  }
+  body.vertical .eng-grid {
+    grid-template-columns: 1fr;
+    gap: 18px;
+  }
+  .eng-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 32px 34px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    box-shadow: 0 22px 60px rgba(0,0,0,0.45);
+  }
+  body.vertical .eng-card { padding: 26px 26px; gap: 8px; }
+  .eng-tag {
+    font-family: var(--font-mono);
+    font-size: 14px;
+    letter-spacing: 0.16em;
+    color: var(--lime);
+    font-weight: 600;
+  }
+  .eng-card h3 {
+    font-family: var(--font-display);
+    font-size: 32px;
+    font-weight: 700;
+    color: var(--text);
+    letter-spacing: -0.02em;
+  }
+  body.vertical .eng-card h3 { font-size: 28px; }
+  .eng-card p {
+    font-size: 20px;
+    color: var(--muted);
+    line-height: 1.45;
+  }
+  body.vertical .eng-card p { font-size: 18px; }
+  .eng-card code {
+    font-family: var(--font-mono);
+    background: rgba(255,255,255,0.06);
+    padding: 2px 7px;
+    border-radius: 6px;
+    color: var(--text);
+    font-size: 0.9em;
+  }
+
+  /* ================= SCENE 6: OUTRO ================= */
+  .outro-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 24px;
+  }
+  .outro-cta {
+    margin-top: 12px;
+    display: inline-flex;
+    align-items: center;
+    gap: 14px;
+    padding: 18px 40px;
+    border-radius: 14px;
+    background: var(--lime);
+    color: #0B0D10;
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 32px;
+    letter-spacing: -0.01em;
+    box-shadow: 0 18px 54px rgba(199, 239, 153, 0.34);
+  }
+  body.vertical .outro-cta { font-size: 30px; padding: 18px 34px; }
+  .outro-url {
+    font-family: var(--font-mono);
+    font-size: 22px;
+    color: var(--text);
+    opacity: 0.9;
+  }
+  body.vertical .outro-url { font-size: 20px; }
+  .outro-meta {
+    font-family: var(--font-mono);
+    font-size: 18px;
+    color: var(--muted);
+  }
+</style>
+</head>
+<body class="landscape">
+<div id="stage">
+  <div id="bg-grid"></div>
+  <div id="bg-glow"></div>
+  <canvas id="bg-canvas"></canvas>
+  <div id="beat-pulse"></div>
+
+  <div id="corner-brand">
+    <img src="assets/flick-app-icon.svg" alt="" />
+    <span>FLICK</span>
+  </div>
+
+  <!-- SCENE 1: HOOK (0.0s - 3.0s) -->
+  <section class="scene" id="scene-1">
+    <div class="hook-wrap">
+      <div class="eyebrow" id="s1-eyebrow">GAMING OVERLAYS IN 2026</div>
+      <div class="hook-compare">
+        <div class="hook-bad-wrap" id="s1-bad-wrap">
+          <div class="hook-bad">520.4 MiB</div>
+          <div class="hook-bad-strike" id="s1-strike"></div>
+        </div>
+        <div class="hook-arrow" id="s1-arrow">→</div>
+        <div class="hook-good" id="s1-good">29.09 MiB</div>
+      </div>
+      <div class="hook-sub" id="s1-sub">just to show your FPS.</div>
+      <div class="hook-micro" id="s1-micro">NVIDIA Overlay + FrameView vs FLICK Balanced (Working Set)</div>
+    </div>
+  </section>
+
+  <!-- SCENE 2: REVEAL (3.0s - 6.0s) -->
+  <section class="scene" id="scene-2">
+    <div class="reveal-wrap">
+      <div class="pill" id="s2-pill">
+        <span class="dot"></span>
+        <span>v1.0.0-rc.1 · Windows 10/11 x64 · MIT</span>
+      </div>
+      <div class="brand-hero-row" id="s2-brand">
+        <div class="brand-icon-box" id="s2-icon">
+          <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+            <polygon points="31,18 77,18 72,35 46,35 42.5,47 66,47 61.5,62 38,62 32.5,82 16,82" fill="#0B0D10"/>
+          </svg>
+        </div>
+        <div class="brand-word">FLICK</div>
+      </div>
+      <div class="brand-tagline" id="s2-tag">Performance, without the overhead.</div>
+      <div class="brand-chips" id="s2-chips">
+        <div class="chip-dark"><strong>Rust</strong> + Win32 + GDI/DIB</div>
+        <div class="chip-dark">Zero Chromium</div>
+        <div class="chip-dark">Zero DLL Injection</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SCENE 3: BENCHMARKS (6.0s - 10.5s) -->
+  <section class="scene" id="scene-3">
+    <div class="bench-wrap">
+      <div class="bench-head" id="s3-head">
+        <span class="eyebrow">MEASURED BENCHMARKS · WIN 11 PRO</span>
+        <div class="bench-title">17.9× lighter. Same live telemetry.</div>
+      </div>
+      <div class="bench-panel" id="s3-panel">
+        <div class="b-row">
+          <div class="b-meta">
+            <span class="b-name">NVIDIA Overlay + FrameView<small>9 procs · CEF baseline</small></span>
+            <span class="b-val">520.40 MiB</span>
+          </div>
+          <div class="b-track"><div class="b-fill b-fill-muted" id="bar-nv"></div></div>
+        </div>
+        <div class="b-row">
+          <div class="b-meta">
+            <span class="b-name">FLICK Advanced<small>3 procs · +PresentMon +NVML worker</small></span>
+            <span class="b-val">55.06 MiB</span>
+          </div>
+          <div class="b-track"><div class="b-fill b-fill-warn" id="bar-adv"></div></div>
+        </div>
+        <div class="b-row">
+          <div class="b-meta">
+            <span class="b-name">FLICK Balanced + Control Center<small>2 procs · all 6 pages open</small></span>
+            <span class="b-val">32.78 MiB</span>
+          </div>
+          <div class="b-track"><div class="b-fill b-fill-lime" id="bar-panel"></div></div>
+        </div>
+        <div class="b-row">
+          <div class="b-meta">
+            <span class="b-name">FLICK Balanced<small>2 procs · +Intel PresentMon v2.6.1</small></span>
+            <span class="b-val lime">29.09 MiB</span>
+          </div>
+          <div class="b-track"><div class="b-fill b-fill-lime" id="bar-bal"></div></div>
+        </div>
+        <div class="b-row">
+          <div class="b-meta">
+            <span class="b-name">FLICK Hidden (cold)<small>1 proc · idle in system tray</small></span>
+            <span class="b-val lime">9.75 MiB</span>
+          </div>
+          <div class="b-track"><div class="b-fill b-fill-lime" id="bar-hid"></div></div>
+        </div>
+      </div>
+      <div class="kpi-row" id="s3-kpis">
+        <div class="kpi-card">
+          <div class="kpi-num">17.9×</div>
+          <div class="kpi-lbl">Lower Working Set</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-num">36×</div>
+          <div class="kpi-lbl">Lower Private Bytes</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-num">0.69 MiB</div>
+          <div class="kpi-lbl">Core Executable</div>
+        </div>
+      </div>
+      <div class="bench-note">i7-13620H · RTX 4060 Laptop · Resident process memory comparison</div>
+    </div>
+  </section>
+
+  <!-- SCENE 4: LIVE HUD + CONTROL CENTER (10.5s - 14.5s) -->
+  <section class="scene" id="scene-4">
+    <div class="hud-scene-wrap">
+      <div class="hud-col-left" id="s4-left">
+        <span class="eyebrow">NATIVE HUD + CONTROL CENTER</span>
+        <div class="hud-title">Crisp metrics.<br/>Zero clutter.</div>
+        <div class="hud-stack">
+          <div id="s4-inline-wrap">
+            <div class="hud-card-label">INLINE SIGNATURE · TRANSPARENT</div>
+            <div class="hud-native-bar">
+              <span class="hl" id="sim-fps">144 FPS</span>
+              <span class="lbl">1% Low</span><span id="sim-low">112</span>
+              <span class="pipe"></span>
+              <span class="lbl">GPU</span><span id="sim-gpu">96%</span><span id="sim-temp">68°C</span>
+              <span class="pipe"></span>
+              <span class="lbl">CPU</span><span id="sim-cpu">23%</span>
+            </div>
+          </div>
+          <div id="s4-mini-wrap">
+            <div class="hud-card-label">MINIMAL · LOWEST OVERHEAD</div>
+            <div class="hud-mini-row">
+              <div class="hud-mini-card">
+                <span class="big" id="sim-fps2">144</span>
+                <span class="unit">FPS</span>
+                <span class="sep-v"></span>
+                <span class="ft" id="sim-ft">6.9 ms</span>
+              </div>
+              <div class="hud-mini-card">
+                <span class="unit">RAM</span>
+                <span class="ft" id="sim-ram">9.7 GB</span>
+              </div>
+            </div>
+          </div>
+          <div class="sim-badge"><i></i><span>Simulated telemetry · Real Win32 UI tokens</span></div>
+        </div>
+      </div>
+      <div class="cc-window" id="s4-right">
+        <img src="assets/control-center-clean.png" alt="FLICK Control Center" />
+      </div>
+    </div>
+  </section>
+
+  <!-- SCENE 5: ENGINEERING & SECURITY (14.5s - 17.5s) -->
+  <section class="scene" id="scene-5">
+    <div class="eng-wrap">
+      <div class="eng-head" id="s5-head">
+        <span class="eyebrow">ARCHITECTURE & SECURITY</span>
+        <div class="eng-title">Built clean from the Win32 layer up.</div>
+      </div>
+      <div class="eng-grid">
+        <div class="eng-card" id="e-c1">
+          <span class="eng-tag">01 · RENDERER</span>
+          <h3>Zero Chromium</h3>
+          <p>Layered click-through <code>GDI/DIB</code> surface with grayscale anti-aliased text. No WebView, no GPU wakeup.</p>
+        </div>
+        <div class="eng-card" id="e-c2">
+          <span class="eng-tag">02 · SECURITY</span>
+          <h3>SHA-256 Pinned</h3>
+          <p>Verifies <code>PresentMon-2.6.1-x64.exe</code> before spawn. Tampered binaries blocked (<code>spawned=0</code>).</p>
+        </div>
+        <div class="eng-card" id="e-c3">
+          <span class="eng-tag">03 · MEMORY</span>
+          <h3>NVML Isolated</h3>
+          <p>Child <code>--nvml-worker</code> reclaims 100% (<code>-21.90 MiB</code>) of Private RAM the moment you switch back.</p>
+        </div>
+        <div class="eng-card" id="e-c4">
+          <span class="eng-tag">04 · LIFECYCLE</span>
+          <h3>Zero Orphans</h3>
+          <p>Windows Job Object <code>KILL_ON_JOB_CLOSE</code> guarantees clean teardown across 100 stress cycles.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SCENE 6: OUTRO (17.5s - 20.0s) -->
+  <section class="scene" id="scene-6">
+    <div class="outro-wrap">
+      <div class="brand-hero-row" id="s6-brand">
+        <div class="brand-icon-box">
+          <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+            <polygon points="31,18 77,18 72,35 46,35 42.5,47 66,47 61.5,62 38,62 32.5,82 16,82" fill="#0B0D10"/>
+          </svg>
+        </div>
+        <div class="brand-word">FLICK</div>
+      </div>
+      <div class="brand-tagline" id="s6-tag">Performance, without the overhead.</div>
+      <div class="outro-cta" id="s6-cta">flick.hzi.io.vn</div>
+      <div class="outro-url" id="s6-gh">github.com/KanzuXHorizon/flick</div>
+      <div class="outro-meta" id="s6-meta">1.88 MiB Setup · 0.75 MiB Portable · MIT Open Source</div>
+    </div>
+  </section>
+
+  <div id="flash"></div>
+  <div id="progress-wrap"><div id="progress-bar"></div></div>
+  <div id="safe-overlay">
+    <div class="safe-top"></div>
+    <div class="safe-bot"></div>
+    <div class="safe-right"></div>
+  </div>
+</div>
+
+<script>
+const params = new URLSearchParams(location.search);
+const MODE = params.get("mode") === "vertical" ? "vertical" : "landscape";
+const SHOW_SAFE = params.get("safe") === "1";
+document.body.className = MODE + (SHOW_SAFE ? " show-safe" : "");
+
+const W = MODE === "vertical" ? 1080 : 1920;
+const H = MODE === "vertical" ? 1920 : 1080;
+const DUR = 20.0;
+const BEAT = 0.5; // 120 BPM
+
+// Deterministic particle field (pure function of t)
+const canvas = document.getElementById("bg-canvas");
+canvas.width = W;
+canvas.height = H;
+const ctx = canvas.getContext("2d");
+const PARTICLES = Array.from({ length: 44 }, (_, i) => {
+  const s1 = Math.sin(i * 127.1 + 311.7) * 43758.5453;
+  const s2 = Math.sin(i * 269.5 + 183.3) * 43758.5453;
+  const s3 = Math.sin(i * 419.2 + 97.1) * 43758.5453;
+  const r1 = s1 - Math.floor(s1);
+  const r2 = s2 - Math.floor(s2);
+  const r3 = s3 - Math.floor(s3);
+  return {
+    x: r1 * W,
+    y: r2 * H,
+    spd: 14 + r3 * 26,
+    sz: 1.2 + (i % 3) * 0.85,
+    alpha: 0.08 + r3 * 0.16,
+  };
+});
+
+function clamp(v, a = 0, b = 1) { return Math.max(a, Math.min(b, v)); }
+function easeOut(x) { return 1 - Math.pow(1 - clamp(x), 3); }
+function easeOutBack(x) {
+  const c1 = 1.70158, c3 = c1 + 1;
+  const t = clamp(x);
+  return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
+}
+function prog(t, start, dur) { return clamp((t - start) / dur); }
+
+function anim(el, o, tx = 0, ty = 0, sc = 1) {
+  el.style.opacity = o.toFixed(4);
+  el.style.transform = `translate3d(${tx.toFixed(2)}px, ${ty.toFixed(2)}px, 0) scale(${sc.toFixed(4)})`;
+}
+
+function drawParticles(t) {
+  ctx.clearRect(0, 0, W, H);
+  for (const p of PARTICLES) {
+    const py = (p.y - t * p.spd) % H;
+    const y = py < 0 ? py + H : py;
+    ctx.fillStyle = `rgba(199, 239, 153, ${p.alpha.toFixed(3)})`;
+    ctx.beginPath();
+    ctx.arc(p.x, y, p.sz, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
+const scenes = [
+  { id: "scene-1", start: 0.0,  end: 3.0 },
+  { id: "scene-2", start: 3.0,  end: 6.0 },
+  { id: "scene-3", start: 6.0,  end: 10.5 },
+  { id: "scene-4", start: 10.5, end: 14.5 },
+  { id: "scene-5", start: 14.5, end: 17.5 },
+  { id: "scene-6", start: 17.5, end: 20.1 },
+];
+
+const cuts = [3.0, 6.0, 10.5, 14.5, 17.5];
+
+window.setTime = function(t) {
+  t = clamp(t, 0, DUR);
+  drawParticles(t);
+
+  // Subtle beat pulse on border & glow
+  const beatPhase = (t % BEAT) / BEAT;
+  const pulse = (t >= 3.0 && t < 17.5) ? Math.exp(-beatPhase * 7.5) : 0.0;
+  document.getElementById("bg-glow").style.opacity = (0.78 + pulse * 0.25).toFixed(3);
+  document.getElementById("progress-bar").style.width = ((t / DUR) * 100).toFixed(3) + "%";
+
+  // Clean dip through Obsidian at scene cuts
+  let dip = 0;
+  for (const c of cuts) {
+    const d = Math.abs(t - c);
+    if (d < 0.14) {
+      dip = Math.max(dip, 1 - d / 0.14);
+    }
+  }
+  if (t > 19.35) {
+    dip = Math.max(dip, clamp((t - 19.35) / 0.65));
+  }
+  document.getElementById("flash").style.opacity = (dip * 0.92).toFixed(4);
+
+  // Hide inactive scenes with display:none
+  let active = scenes[0];
+  for (const s of scenes) {
+    const el = document.getElementById(s.id);
+    if (t >= s.start && t < s.end) {
+      el.style.display = "flex";
+      active = s;
+    } else {
+      el.style.display = "none";
+    }
+  }
+
+  // Show subtle corner brand in middle scenes only
+  document.getElementById("corner-brand").style.display =
+    (active.id === "scene-3" || active.id === "scene-4" || active.id === "scene-5") ? "flex" : "none";
+
+  // SCENE 1: HOOK (0.0 - 3.0s)
+  if (active.id === "scene-1") {
+    const pEye = easeOut(prog(t, 0.0, 0.35));
+    const pBad = easeOutBack(prog(t, 0.05, 0.4));
+    const pStrike = easeOut(prog(t, 0.65, 0.3));
+    const pArr = easeOut(prog(t, 0.85, 0.25));
+    const pGood = easeOutBack(prog(t, 0.95, 0.4));
+    const pSub = easeOut(prog(t, 1.35, 0.35));
+    const pMic = easeOut(prog(t, 1.65, 0.35));
+    anim(document.getElementById("s1-eyebrow"), pEye, 0, (1 - pEye) * 18);
+    anim(document.getElementById("s1-bad-wrap"), pBad, 0, (1 - pBad) * 28, 0.9 + 0.1 * pBad);
+    document.getElementById("s1-strike").style.transform = `scaleX(${pStrike.toFixed(4)}) rotate(-4deg)`;
+    anim(document.getElementById("s1-arrow"), pArr, 0, 0, 0.8 + 0.2 * pArr);
+    anim(document.getElementById("s1-good"), pGood, 0, (1 - pGood) * 24, 0.86 + 0.14 * pGood);
+    anim(document.getElementById("s1-sub"), pSub, 0, (1 - pSub) * 20);
+    anim(document.getElementById("s1-micro"), pMic, 0, (1 - pMic) * 14);
+  }
+
+  // SCENE 2: REVEAL (3.0 - 6.0s)
+  if (active.id === "scene-2") {
+    const lt = t - 3.0;
+    const pPill = easeOut(prog(lt, 0.05, 0.35));
+    const pBrand = easeOutBack(prog(lt, 0.12, 0.48));
+    const pTag = easeOut(prog(lt, 0.52, 0.4));
+    const pChips = easeOut(prog(lt, 0.82, 0.4));
+    anim(document.getElementById("s2-pill"), pPill, 0, (1 - pPill) * 16);
+    anim(document.getElementById("s2-brand"), pBrand, 0, (1 - pBrand) * 28, 0.9 + 0.1 * pBrand);
+    anim(document.getElementById("s2-tag"), pTag, 0, (1 - pTag) * 20);
+    anim(document.getElementById("s2-chips"), pChips, 0, (1 - pChips) * 18);
+  }
+
+  // SCENE 3: BENCHMARKS (6.0 - 10.5s)
+  if (active.id === "scene-3") {
+    const lt = t - 6.0;
+    const pHead = easeOut(prog(lt, 0.0, 0.35));
+    const pPanel = easeOut(prog(lt, 0.1, 0.4));
+    const pBar = easeOut(prog(lt, 0.35, 0.95));
+    const pKpi = easeOutBack(prog(lt, 1.15, 0.48));
+    anim(document.getElementById("s3-head"), pHead, 0, (1 - pHead) * 22);
+    anim(document.getElementById("s3-panel"), pPanel, 0, (1 - pPanel) * 28);
+    document.getElementById("bar-nv").style.width = (100 * pBar).toFixed(2) + "%";
+    document.getElementById("bar-adv").style.width = (10.6 * pBar).toFixed(2) + "%";
+    document.getElementById("bar-panel").style.width = (6.3 * pBar).toFixed(2) + "%";
+    document.getElementById("bar-bal").style.width = (5.6 * pBar).toFixed(2) + "%";
+    document.getElementById("bar-hid").style.width = (1.9 * pBar).toFixed(2) + "%";
+    anim(document.getElementById("s3-kpis"), pKpi, 0, (1 - pKpi) * 24, 0.96 + 0.04 * pKpi);
+  }
+
+  // SCENE 4: LIVE HUD + CONTROL CENTER (10.5 - 14.5s)
+  if (active.id === "scene-4") {
+    const lt = t - 10.5;
+    const pLeft = easeOut(prog(lt, 0.05, 0.45));
+    const pInl = easeOut(prog(lt, 0.25, 0.4));
+    const pMini = easeOut(prog(lt, 0.55, 0.4));
+    const pRight = easeOut(prog(lt, 0.2, 0.55));
+    anim(document.getElementById("s4-left"), pLeft, (1 - pLeft) * -28, 0);
+    anim(document.getElementById("s4-inline-wrap"), pInl, 0, (1 - pInl) * 18);
+    anim(document.getElementById("s4-mini-wrap"), pMini, 0, (1 - pMini) * 18);
+    anim(document.getElementById("s4-right"), pRight, (1 - pRight) * 32, 0, 0.96 + 0.04 * pRight);
+
+    // Deterministic simulated telemetry tick every 0.35s
+    const tick = Math.floor(lt * 2.8);
+    const fps = [144, 142, 147, 145, 143, 148, 146, 144, 141, 145, 147, 144][tick % 12];
+    const low = [112, 110, 115, 114, 111, 116, 113, 112, 109, 114, 115, 112][tick % 12];
+    const gpu = [96, 97, 95, 96, 98, 97, 95, 96, 97, 96, 95, 96][tick % 12];
+    const cpu = [23, 24, 22, 23, 25, 24, 22, 23, 24, 23, 22, 23][tick % 12];
+    const temp = [68, 68, 69, 68, 68, 69, 69, 68, 68, 68, 69, 68][tick % 12];
+    document.getElementById("sim-fps").textContent = `${fps} FPS`;
+    document.getElementById("sim-fps2").textContent = `${fps}`;
+    document.getElementById("sim-ft").textContent = `${(1000 / fps).toFixed(1)} ms`;
+    document.getElementById("sim-low").textContent = `${low}`;
+    document.getElementById("sim-gpu").textContent = `${gpu}%`;
+    document.getElementById("sim-temp").textContent = `${temp}°C`;
+    document.getElementById("sim-cpu").textContent = `${cpu}%`;
+    document.getElementById("sim-ram").textContent = `9.7 GB`;
+  }
+
+  // SCENE 5: ENGINEERING (14.5 - 17.5s)
+  if (active.id === "scene-5") {
+    const lt = t - 14.5;
+    const pHead = easeOut(prog(lt, 0.0, 0.35));
+    anim(document.getElementById("s5-head"), pHead, 0, (1 - pHead) * 20);
+    ["e-c1", "e-c2", "e-c3", "e-c4"].forEach((id, i) => {
+      const p = easeOutBack(prog(lt, 0.14 + i * 0.16, 0.42));
+      anim(document.getElementById(id), p, 0, (1 - p) * 26, 0.94 + 0.06 * p);
+    });
+  }
+
+  // SCENE 6: OUTRO (17.5 - 20.0s)
+  if (active.id === "scene-6") {
+    const lt = t - 17.5;
+    const pBrand = easeOutBack(prog(lt, 0.05, 0.45));
+    const pTag = easeOut(prog(lt, 0.32, 0.35));
+    const pCta = easeOutBack(prog(lt, 0.48, 0.42));
+    const pGh = easeOut(prog(lt, 0.68, 0.32));
+    const pMeta = easeOut(prog(lt, 0.82, 0.3));
+    anim(document.getElementById("s6-brand"), pBrand, 0, (1 - pBrand) * 24, 0.92 + 0.08 * pBrand);
+    anim(document.getElementById("s6-tag"), pTag, 0, (1 - pTag) * 18);
+    anim(document.getElementById("s6-cta"), pCta, 0, (1 - pCta) * 20, 0.9 + 0.1 * pCta);
+    anim(document.getElementById("s6-gh"), pGh, 0, (1 - pGh) * 14);
+    anim(document.getElementById("s6-meta"), pMeta, 0, (1 - pMeta) * 12);
+  }
+};
+
+// Initial frame for quick browser inspection
+window.setTime(parseFloat(params.get("t") || "4.5"));
+</script>
+</body>
+</html>

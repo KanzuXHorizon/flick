@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 96" width="360" height="96">
+  <rect x="0" y="0" width="360" height="96" rx="16" fill="#0B0D10"/>
+  <g transform="translate(22,12) scale(0.72)">
+    <polygon points="31,18 77,18 72,35 46,35 42.5,47 66,47 61.5,62 38,62 32.5,82 16,82" fill="#C7EF99"/>
+  </g>
+  <text x="104" y="54" fill="#EDF1F5" font-family="Segoe UI, Arial, sans-serif" font-size="38" font-weight="700" letter-spacing="8">FLICK</text>
+  <text x="106" y="76" fill="#929EAA" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="400">Performance, without the overhead.</text>
+</svg>

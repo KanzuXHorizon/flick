@@ -18,7 +18,6 @@ pub enum CollectorState {
 
 pub struct Demand {
     pub visible: bool,
-    pub profile: ResourceProfile,
     pub metrics: Vec<MetricId>,
     pub avoid_dgpu_on_battery: bool,
 }
@@ -56,21 +55,16 @@ impl Demand {
 
     pub fn wants_nvml_sensors(&self) -> bool {
         self.visible
-            && self.profile == ResourceProfile::Advanced
             && self.metrics.iter().any(|m| {
                 matches!(
                     m,
-                    MetricId::Gpu
-                        | MetricId::Vram
-                        | MetricId::GpuTemp
-                        | MetricId::GpuPower
-                        | MetricId::GpuClock
+                    MetricId::GpuTemp | MetricId::GpuPower | MetricId::GpuClock
                 )
             })
     }
 
     pub fn wants_pdh_gpu(&self) -> bool {
-        self.visible && self.profile == ResourceProfile::Balanced && self.wants_any_gpu()
+        self.visible && self.wants_any_gpu()
     }
 }
 
@@ -93,6 +87,9 @@ pub struct TelemetryRuntime {
     fps_pm: Option<fps_presentmon::PresentMonCollector>,
     fps_state: CollectorState,
     pub fps_status: String,
+    pub fps_raw_stderr: String,
+    pub gpu_status: String,
+    pub active_game_name: Option<String>,
     ema_cpu: Option<f32>,
     ema_gpu: Option<f32>,
     last_poll: Option<Instant>,
@@ -110,6 +107,9 @@ impl TelemetryRuntime {
             fps_pm: None,
             fps_state: CollectorState::Idle,
             fps_status: "Idle (not yet started)".to_string(),
+            fps_raw_stderr: String::new(),
+            gpu_status: "Idle".to_string(),
+            active_game_name: None,
             ema_cpu: None,
             ema_gpu: None,
             last_poll: None,
@@ -165,6 +165,7 @@ impl TelemetryRuntime {
         }
 
         let on_battery = demand.avoid_dgpu_on_battery && is_on_battery();
+        let mut nvml_ok = false;
 
         if demand.wants_nvml_sensors() && !on_battery {
             if self.nvml_worker.is_none() && can_try(&self.nvml_state, now) {
@@ -172,8 +173,10 @@ impl TelemetryRuntime {
                     Ok(c) => {
                         self.nvml_worker = Some(c);
                         self.nvml_state = CollectorState::Active;
+                        self.gpu_status = "NVML worker (AC)".to_string();
                     }
-                    Err(_) => {
+                    Err(e) => {
+                        self.gpu_status = format!("PDH fallback (NVML unavailable: {e})");
                         self.nvml_state =
                             CollectorState::CoolingDown(now + Duration::from_secs(15));
                     }
@@ -187,29 +190,52 @@ impl TelemetryRuntime {
                     snap.gpu_clock_mhz = sample.gpu_clock_mhz;
                     snap.vram_used_gb = sample.vram_used_gb;
                     snap.vram_total_gb = sample.vram_total_gb;
+                    nvml_ok = true;
+                    self.gpu_status = "NVML worker (AC)".to_string();
                 } else {
-                    // Worker died unexpectedly: drop and cool down without tight retry.
+                    // Worker died unexpectedly: drop and fall back cleanly to PDH.
                     self.nvml_worker = None;
                     self.nvml_state = CollectorState::CoolingDown(now + Duration::from_secs(15));
+                    self.gpu_status = "PDH fallback (NVML exited)".to_string();
                 }
             }
-        } else if demand.wants_pdh_gpu() {
+        } else if demand.wants_nvml_sensors() && on_battery {
+            // Release NVML worker while on battery so dGPU can sleep.
+            if self.nvml_worker.is_some() {
+                self.nvml_worker = None;
+                self.nvml_state = CollectorState::Idle;
+            }
+            self.gpu_status = "PDH (Battery guard — Temp paused)".to_string();
+        }
+
+        // Always fall back to PDH for GPU% / VRAM when NVML is inactive, failed, or on battery.
+        if (!nvml_ok || snap.gpu_pct.is_none()) && demand.wants_pdh_gpu() {
             if self.pdh.is_none() && can_try(&self.pdh_state, now) {
                 match gpu_pdh::PdhGpuCollector::try_init() {
                     Ok(c) => {
                         self.pdh = Some(c);
                         self.pdh_state = CollectorState::Active;
                     }
-                    Err(_) => {
+                    Err(e) => {
+                        self.gpu_status = format!("PDH unavailable: {e}");
                         self.pdh_state = CollectorState::CoolingDown(now + Duration::from_secs(15));
                     }
                 }
             }
             if let Some(pdh) = &mut self.pdh {
                 let sample = pdh.poll();
-                snap.gpu_pct = smooth_ema(&mut self.ema_gpu, sample.gpu_pct, 0.35);
-                snap.vram_used_gb = sample.vram_used_gb;
+                if snap.gpu_pct.is_none() {
+                    snap.gpu_pct = smooth_ema(&mut self.ema_gpu, sample.gpu_pct, 0.35);
+                }
+                if snap.vram_used_gb.is_none() {
+                    snap.vram_used_gb = sample.vram_used_gb;
+                }
+                if !nvml_ok && !demand.wants_nvml_sensors() {
+                    self.gpu_status = "PDH".to_string();
+                }
             }
+        } else if !demand.wants_any_gpu() {
+            self.gpu_status = "Idle".to_string();
         }
 
         if demand.wants_fps() {
@@ -227,18 +253,32 @@ impl TelemetryRuntime {
                 }
             }
             if let Some(pm) = &self.fps_pm {
-                let fs = pm.poll();
-                snap.fps_avg = fs.displayed_fps;
-                snap.fps_1p_low = fs.fps_1p_low;
-                snap.frametime_ms = fs.frametime_ms;
-                snap.p99_frametime_ms = fs.p99_frametime_ms;
-                snap.gpu_latency_ms = fs.gpu_latency_ms;
-                snap.render_latency_ms = fs.render_latency_ms;
-                snap.display_latency_ms = fs.display_latency_ms;
-                snap.cpu_busy_ms = fs.cpu_busy_ms;
-                snap.gpu_busy_ms = fs.gpu_busy_ms;
-                snap.target_pid = fs.target_pid;
+                let raw_se = pm.last_stderr();
+                if !raw_se.is_empty() {
+                    self.fps_raw_stderr = raw_se;
+                }
+                if let Some(err) = pm.health_error() {
+                    self.fps_status = format!("Blocked: {err}");
+                    self.fps_pm = None;
+                    self.fps_state = CollectorState::CoolingDown(now + Duration::from_secs(15));
+                    self.active_game_name = None;
+                } else {
+                    let (fs, name) = pm.poll();
+                    snap.fps_avg = fs.displayed_fps;
+                    snap.fps_1p_low = fs.fps_1p_low;
+                    snap.frametime_ms = fs.frametime_ms;
+                    snap.p99_frametime_ms = fs.p99_frametime_ms;
+                    snap.gpu_latency_ms = fs.gpu_latency_ms;
+                    snap.render_latency_ms = fs.render_latency_ms;
+                    snap.display_latency_ms = fs.display_latency_ms;
+                    snap.cpu_busy_ms = fs.cpu_busy_ms;
+                    snap.gpu_busy_ms = fs.gpu_busy_ms;
+                    snap.target_pid = fs.target_pid;
+                    self.active_game_name = name;
+                }
             }
+        } else {
+            self.active_game_name = None;
         }
 
         self.snapshot = snap;

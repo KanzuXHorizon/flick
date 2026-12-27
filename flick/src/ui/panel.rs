@@ -1,5 +1,6 @@
 use crate::autostart;
 use crate::config::FlickConfig;
+use crate::diagnostics::{build_diagnostic_report, RuntimeDiagnostics};
 use crate::metrics::{
     Anchor, InlinePreset, InlineSeparator, LayoutPreset, MetricId, ResourceProfile,
 };
@@ -92,6 +93,7 @@ enum HitAction {
     ToggleAutostart,
     ToggleStartMin,
     ToggleAutoShowGames,
+    ToggleGameToast,
     ToggleBatteryGuard,
     Layout(LayoutPreset),
     InlinePreset(InlinePreset),
@@ -122,6 +124,7 @@ struct PanelState {
     hover_btn: HoverBtn,
     autostart_on: bool,
     status_msg: String,
+    diag: RuntimeDiagnostics,
     actions: Vec<PanelAction>,
     hits: Vec<HitZone>,
     dpi: f32,
@@ -510,7 +513,18 @@ impl PanelState {
                     self.cfg.auto_show_in_games,
                     HitAction::ToggleAutoShowGames,
                 );
-                cy += self.px(68.0);
+                cy += self.px(50.0);
+                self.draw_switch_row(
+                    hdc,
+                    cx,
+                    cy,
+                    content_w,
+                    "Game activation toast",
+                    "Show brief GPU/FPS toast on upper-right when a game starts.",
+                    self.cfg.show_game_toast,
+                    HitAction::ToggleGameToast,
+                );
+                cy += self.px(58.0);
 
                 self.draw_text(hdc, self.font_bold, COL_TEXT, cx, cy, "Hotkeys");
                 cy += self.px(24.0);
@@ -1171,7 +1185,7 @@ impl PanelState {
                     COL_MUTED,
                     cx + self.px(16.0),
                     cy + self.px(60.0),
-                    "GPU Latency: MsGPULatency (frame start → GPU execution)",
+                    &format!("FPS Engine: {}", self.diag.fps_status),
                 );
                 self.draw_text(
                     hdc,
@@ -1179,15 +1193,20 @@ impl PanelState {
                     COL_MUTED,
                     cx + self.px(16.0),
                     cy + self.px(80.0),
-                    "Render Latency: MsRenderPresentLatency (Present → GPU complete)",
+                    &format!("GPU Sensor: {}", self.diag.gpu_status),
                 );
+                let game_line = if self.diag.active_game.is_empty() {
+                    "Active Target: Waiting for game / 3D app".to_string()
+                } else {
+                    format!("Active Target: {}", self.diag.active_game)
+                };
                 self.draw_text(
                     hdc,
                     self.font_small,
                     COL_MUTED,
                     cx + self.px(16.0),
                     cy + self.px(100.0),
-                    "Display Latency: MsUntilDisplayed (NOT end-to-end input lag)",
+                    &game_line,
                 );
                 cy += self.px(154.0);
 
@@ -1242,27 +1261,9 @@ impl PanelState {
         if let Some(parent) = path.parent() {
             let _ = std::fs::create_dir_all(parent);
         }
-        let body = format!(
-            "FLICK {APP_VERSION} Local Diagnostic Report\n\
-             Profile: {:?}\nLayout: {:?}\nInline Preset: {:?}\n\
-             Anchor: {:?} (mx={} DIP, my={} DIP)\n\
-             Update Hz: {}\nScale: {}%\nBackdrop: {}%\n\
-             Auto Start: {}\nBattery Guard: {}\n\
-             PresentMon SHA-256 Pin: {EXPECTED_PRESENTMON_SHA256}\n",
-            self.cfg.profile,
-            self.cfg.layout,
-            self.cfg.inline_preset,
-            self.cfg.anchor,
-            self.cfg.margin_x_dip,
-            self.cfg.margin_y_dip,
-            self.cfg.update_hz,
-            self.cfg.scale_pct,
-            self.cfg.inline_bg_opacity_pct,
-            self.autostart_on,
-            self.cfg.avoid_dgpu_on_battery,
-        );
+        let body = build_diagnostic_report(APP_VERSION, &self.cfg, self.autostart_on, &self.diag);
         match std::fs::write(&path, body) {
-            Ok(()) => self.status_msg = "Saved to %APPDATA%\\flick\\diagnostic.txt".into(),
+            Ok(()) => self.status_msg = "Saved diagnostic.txt (safe to share — redacted)".into(),
             Err(e) => self.status_msg = format!("Export failed: {e}"),
         }
     }
@@ -1296,6 +1297,10 @@ impl PanelState {
             }
             HitAction::ToggleAutoShowGames => {
                 self.cfg.auto_show_in_games = !self.cfg.auto_show_in_games;
+                cfg_changed = true;
+            }
+            HitAction::ToggleGameToast => {
+                self.cfg.show_game_toast = !self.cfg.show_game_toast;
                 cfg_changed = true;
             }
             HitAction::ToggleBatteryGuard => {
@@ -1716,6 +1721,11 @@ impl ControlPanel {
                 hover_btn: HoverBtn::None,
                 autostart_on: autostart::is_enabled(),
                 status_msg: String::new(),
+                diag: RuntimeDiagnostics {
+                    fps_status: "Idle".into(),
+                    gpu_status: "Idle".into(),
+                    ..Default::default()
+                },
                 actions: Vec::new(),
                 hits: Vec::with_capacity(28),
                 dpi,
@@ -1736,6 +1746,26 @@ impl ControlPanel {
 
     pub fn is_alive(&self) -> bool {
         unsafe { IsWindow(Some(self.hwnd)).as_bool() }
+    }
+
+    pub fn update_diagnostics(&self, next: RuntimeDiagnostics) {
+        if !self.is_alive() {
+            return;
+        }
+        unsafe {
+            let ptr = GetWindowLongPtrW(self.hwnd, GWLP_USERDATA) as *mut PanelState;
+            if ptr.is_null() {
+                return;
+            }
+            let st = &mut *ptr;
+            let changed = st.diag.fps_status != next.fps_status
+                || st.diag.gpu_status != next.gpu_status
+                || st.diag.active_game != next.active_game;
+            st.diag = next;
+            if changed && st.page == Page::About {
+                let _ = InvalidateRect(Some(self.hwnd), None, false);
+            }
+        }
     }
 
     pub fn drain_actions(&self) -> Vec<PanelAction> {

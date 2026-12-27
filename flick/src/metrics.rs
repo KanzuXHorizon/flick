@@ -343,7 +343,7 @@ impl HudSnapshot {
                 None => "--".to_string(),
             },
             MetricId::GpuTemp => match self.gpu_temp_c {
-                Some(v) => format!("{}°", v),
+                Some(v) => format!("{}°C", v),
                 None => "--".to_string(),
             },
             MetricId::Ram => match self.ram_used_gb {

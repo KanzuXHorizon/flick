@@ -3,6 +3,7 @@
 mod autostart;
 mod collectors;
 mod config;
+mod diagnostics;
 mod metrics;
 mod security;
 mod ui;
@@ -13,6 +14,7 @@ use metrics::{InlinePreset, LayoutPreset, ResourceProfile};
 use std::time::{Duration, Instant};
 use ui::hud::{HudWindow, WM_TRAY_OPEN_PANEL, WM_TRAY_RECREATE, WM_TRAY_SHOW_MENU};
 use ui::panel::{ControlPanel, PanelAction};
+use ui::toast::ToastWindow;
 use ui::tray::{
     TrayIcon, TRAY_CMD_EXIT, TRAY_CMD_LAYOUT_CMP, TRAY_CMD_LAYOUT_INL, TRAY_CMD_LAYOUT_MIN,
     TRAY_CMD_LAYOUT_VRT, TRAY_CMD_MOVE, TRAY_CMD_PANEL, TRAY_CMD_PROF_ADV, TRAY_CMD_PROF_BAL,
@@ -73,8 +75,10 @@ fn main() -> windows::core::Result<()> {
 
     unsafe {
         let _ = SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
-        let is_bench =
-            has_flag("--duration") || has_flag("--lifecycle-test") || has_flag("--stress-cycles");
+        let is_bench = has_flag("--duration")
+            || has_flag("--lifecycle-test")
+            || has_flag("--stress-cycles")
+            || has_flag("--test-toast");
         let _mutex = if !is_bench {
             let m = CreateMutexW(None, false, w!("Local\\FlickOverlaySingleInstance"));
             if GetLastError().0 == ERROR_ALREADY_EXISTS {
@@ -115,6 +119,23 @@ fn main() -> windows::core::Result<()> {
         let open_panel_on_start = has_flag("--open-panel") && !has_flag("--silent");
 
         let mut hud = HudWindow::new(&cfg)?;
+        let gpu_label = diagnostics::short_gpu_name();
+        let toast = if !is_bench || has_flag("--test-toast") {
+            ToastWindow::new().ok()
+        } else {
+            None
+        };
+        if has_flag("--test-toast") {
+            if let Some(tw) = &toast {
+                tw.show(
+                    &format!("FLICK  ·  {gpu_label}"),
+                    "FPS Tracker active  ·  144 FPS",
+                    false,
+                );
+            }
+        }
+        let mut last_toasted_game: Option<String> = None;
+        let mut last_toasted_err: Option<String> = None;
         let mut tray = if !is_bench {
             Some(TrayIcon::add(hud.hwnd))
         } else {
@@ -136,9 +157,9 @@ fn main() -> windows::core::Result<()> {
                     1 => ResourceProfile::Balanced,
                     _ => ResourceProfile::Lite,
                 };
+                let _ = prof;
                 let demand = Demand {
                     visible: show,
-                    profile: prof,
                     metrics: cfg.effective_metrics(),
                     avoid_dgpu_on_battery: cfg.avoid_dgpu_on_battery,
                 };
@@ -167,7 +188,6 @@ fn main() -> windows::core::Result<()> {
         if hud.visible {
             let demand = Demand {
                 visible: true,
-                profile: cfg.profile,
                 metrics: cfg.effective_metrics(),
                 avoid_dgpu_on_battery: cfg.avoid_dgpu_on_battery,
             };
@@ -212,7 +232,6 @@ fn main() -> windows::core::Result<()> {
                             hud.set_visible(next);
                             let demand = Demand {
                                 visible: next,
-                                profile: cfg.profile,
                                 metrics: cfg.effective_metrics(),
                                 avoid_dgpu_on_battery: cfg.avoid_dgpu_on_battery,
                             };
@@ -295,7 +314,6 @@ fn main() -> windows::core::Result<()> {
                         }
                         let demand = Demand {
                             visible: next,
-                            profile: cfg.profile,
                             metrics: cfg.effective_metrics(),
                             avoid_dgpu_on_battery: cfg.avoid_dgpu_on_battery,
                         };
@@ -360,7 +378,6 @@ fn main() -> windows::core::Result<()> {
                         }
                         let demand = Demand {
                             visible: hud.visible,
-                            profile: cfg.profile,
                             metrics: cfg.effective_metrics(),
                             avoid_dgpu_on_battery: cfg.avoid_dgpu_on_battery,
                         };
@@ -374,12 +391,48 @@ fn main() -> windows::core::Result<()> {
                         Duration::from_millis(1000u64 / cfg.update_hz.max(1) as u64);
                     let demand = Demand {
                         visible: true,
-                        profile: cfg.profile,
                         metrics: cfg.effective_metrics(),
                         avoid_dgpu_on_battery: cfg.avoid_dgpu_on_battery,
                     };
                     if runtime.tick(&demand, poll_interval) {
                         hud.render(&cfg, &runtime.snapshot);
+                        if let Some(p) = &panel {
+                            p.update_diagnostics(diagnostics::RuntimeDiagnostics {
+                                fps_status: runtime.fps_status.clone(),
+                                fps_raw_stderr: runtime.fps_raw_stderr.clone(),
+                                gpu_status: runtime.gpu_status.clone(),
+                                active_game: runtime.active_game_name.clone().unwrap_or_default(),
+                                snapshot: runtime.snapshot,
+                            });
+                        }
+                        if cfg.show_game_toast {
+                            if let Some(tw) = &toast {
+                                if let (Some(game), Some(fps)) = (
+                                    runtime.active_game_name.as_deref(),
+                                    runtime.snapshot.fps_avg,
+                                ) {
+                                    if fps >= 1.0 && last_toasted_game.as_deref() != Some(game) {
+                                        last_toasted_game = Some(game.to_string());
+                                        last_toasted_err = None;
+                                        tw.show(
+                                            &format!("FLICK  ·  {gpu_label}"),
+                                            &format!("{game}  ·  {fps:.0} FPS active"),
+                                            false,
+                                        );
+                                    }
+                                } else if runtime.fps_status.starts_with("Blocked:")
+                                    && last_toasted_err.as_deref()
+                                        != Some(runtime.fps_status.as_str())
+                                {
+                                    last_toasted_err = Some(runtime.fps_status.clone());
+                                    let short = runtime
+                                        .fps_status
+                                        .strip_prefix("Blocked: ")
+                                        .unwrap_or(&runtime.fps_status);
+                                    tw.show("FLICK  ·  FPS Unavailable", short, true);
+                                }
+                            }
+                        }
                     }
                     let _ = runtime.active_backend_label(cfg.profile);
                 }
@@ -405,7 +458,6 @@ fn main() -> windows::core::Result<()> {
                             hud.invalidate();
                             let demand = Demand {
                                 visible: hud.visible,
-                                profile: cfg.profile,
                                 metrics: cfg.effective_metrics(),
                                 avoid_dgpu_on_battery: cfg.avoid_dgpu_on_battery,
                             };
