@@ -135,6 +135,7 @@ fn main() -> windows::core::Result<()> {
             }
         }
         let mut last_toasted_game: Option<String> = None;
+        let mut last_game_seen_at: Option<Instant> = None;
         let mut last_toasted_err: Option<String> = None;
         let mut tray = if !is_bench {
             Some(TrayIcon::add(hud.hwnd))
@@ -411,6 +412,7 @@ fn main() -> windows::core::Result<()> {
                                     runtime.active_game_name.as_deref(),
                                     runtime.snapshot.fps_avg,
                                 ) {
+                                    last_game_seen_at = Some(Instant::now());
                                     if fps >= 1.0 && last_toasted_game.as_deref() != Some(game) {
                                         last_toasted_game = Some(game.to_string());
                                         last_toasted_err = None;
@@ -420,16 +422,25 @@ fn main() -> windows::core::Result<()> {
                                             false,
                                         );
                                     }
-                                } else if runtime.fps_status.starts_with("Blocked:")
-                                    && last_toasted_err.as_deref()
-                                        != Some(runtime.fps_status.as_str())
-                                {
-                                    last_toasted_err = Some(runtime.fps_status.clone());
-                                    let short = runtime
-                                        .fps_status
-                                        .strip_prefix("Blocked: ")
-                                        .unwrap_or(&runtime.fps_status);
-                                    tw.show("FLICK  ·  FPS Unavailable", short, true);
+                                } else {
+                                    // Reset toast memory after leaving a game for >= 30s so reopening it toasts again.
+                                    if let Some(seen) = last_game_seen_at {
+                                        if seen.elapsed() >= Duration::from_secs(30) {
+                                            last_toasted_game = None;
+                                            last_game_seen_at = None;
+                                        }
+                                    }
+                                    if runtime.fps_status.starts_with("Blocked:")
+                                        && last_toasted_err.as_deref()
+                                            != Some(runtime.fps_status.as_str())
+                                    {
+                                        last_toasted_err = Some(runtime.fps_status.clone());
+                                        let short = runtime
+                                            .fps_status
+                                            .strip_prefix("Blocked: ")
+                                            .unwrap_or(&runtime.fps_status);
+                                        tw.show("FLICK  ·  FPS Unavailable", short, true);
+                                    }
                                 }
                             }
                         }

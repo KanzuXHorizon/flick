@@ -12,10 +12,10 @@ use windows::Win32::Graphics::Gdi::{
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows::Win32::UI::HiDpi::GetDpiForWindow;
 use windows::Win32::UI::WindowsAndMessaging::{
-    CreateWindowExW, DefWindowProcW, DestroyWindow, KillTimer, RegisterClassW, SetTimer,
-    ShowWindow, UpdateLayeredWindow, HWND_TOPMOST, SW_HIDE, SW_SHOWNA, ULW_ALPHA, WM_TIMER,
-    WNDCLASSW, WS_EX_LAYERED, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_EX_TRANSPARENT,
-    WS_POPUP,
+    CreateWindowExW, DefWindowProcW, DestroyWindow, GetForegroundWindow, KillTimer, RegisterClassW,
+    SetTimer, ShowWindow, UpdateLayeredWindow, HWND_TOPMOST, SW_HIDE, SW_SHOWNA, ULW_ALPHA,
+    WM_TIMER, WNDCLASSW, WS_EX_LAYERED, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW, WS_EX_TOPMOST,
+    WS_EX_TRANSPARENT, WS_POPUP,
 };
 
 const TIMER_HIDE_ID: usize = 91;
@@ -237,7 +237,10 @@ impl ToastWindow {
                 let _ = DeleteObject(sbmp.into());
             }
 
-            let mon = MonitorFromWindow(self.hwnd, MONITOR_DEFAULTTONEAREST);
+            // Show toast on the monitor containing the active game/foreground window (fixes multi-monitor!).
+            let fg = GetForegroundWindow();
+            let anchor_hwnd = if !fg.is_invalid() { fg } else { self.hwnd };
+            let mon = MonitorFromWindow(anchor_hwnd, MONITOR_DEFAULTTONEAREST);
             let mut mi = MONITORINFO {
                 cbSize: std::mem::size_of::<MONITORINFO>() as u32,
                 ..Default::default()
